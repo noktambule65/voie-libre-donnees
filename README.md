@@ -7,7 +7,7 @@ Données SNCF (horaires prévus GTFS, temps réel SIRI ET Lite), licence ODbL.
 
 ## Fonctionnement
 
-- `programme/releve.py`, toutes les 15 minutes : lit le flux public SNCF des voies (SIRI ET Lite) et note, pour
+- `programme/releve.py`, toutes les 30 minutes : lit le flux public SNCF des voies (SIRI ET Lite) et note, pour
   chaque train et chaque gare, la dernière voie annoncée de la journée.
 - `programme/nuit.py`, chaque nuit : résume les relevés en statistiques depuis le dernier changement de service
   (2e dimanche de décembre), prépare les horaires prévus des 3 prochains jours, puis publie le tout sur la branche

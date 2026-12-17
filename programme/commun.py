@@ -1,7 +1,7 @@
 """Réglages et outils communs du programme de Voie libre (données SNCF publiques, licence ODbL).
 
 Le programme tourne sur un petit hébergement (alwaysdata) ou, pour les essais, sur GitHub :
-  - releve.py  : toutes les 15 min, note les voies annoncées (flux SIRI ET Lite de la SNCF) ;
+  - releve.py  : toutes les 30 min, note les voies annoncées (flux SIRI ET Lite de la SNCF) ;
   - nuit.py    : chaque nuit, prépare les horaires prévus et les statistiques de voies, puis publie.
 Aucune donnée personnelle : seulement des horaires et des voies de trains, publics.
 """

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Relevé des voies annoncées (toutes les 15 minutes).
+"""Relevé des voies annoncées (toutes les 30 minutes).
 
 Lit le flux public SNCF « SIRI ET Lite » (environ 12 Mo, tous les trains de France circulant dans les heures
 autour de maintenant, avec leurs arrêts passés et à venir) et note, pour chaque train et chaque gare, la dernière
@@ -80,10 +80,18 @@ def enregistrer(b, voies, annul):
 def main():
     t = maintenant()
     f = os.environ.get("VLD_SIRI_FICHIER")
+    echecs = os.path.join(ETAT, "echecs_releve")
     try:
         brut = open(f, "rb").read() if f else telecharger(URL_SIRI)
     except Exception as e:
-        journal(f"relevé : {e}"); return 1
+        # une coupure passagère du flux est normale : on ne prévient (code d'erreur, donc mail) qu'au 4e échec de suite
+        n = 1
+        try: n = int(open(echecs).read() or 0) + 1
+        except (OSError, ValueError): pass
+        open(echecs, "w").write(str(n))
+        journal(f"relevé : {e} (échec n° {n})")
+        return 1 if n == 4 else 0
+    if os.path.exists(echecs): os.remove(echecs)
     voies, annul, nj = lire_flux(brut)
     b = ouvrir(); enregistrer(b, voies, annul); b.close()
     etat = {"heure": t.strftime("%Y-%m-%d %H:%M"), "taille_ko": len(brut) // 1024, "trajets": nj,
