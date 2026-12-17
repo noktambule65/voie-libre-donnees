@@ -49,7 +49,7 @@ footer{font-size:12px;color:var(--doux);text-align:center;padding:4px 12px 24px}
     <div class="ligne"><input id="gare" placeholder="Nom de la gare" autocomplete="off"><select id="jourG"></select></div>
     <ul class="sugg" id="sugg"></ul>
     <div id="resG"></div>
-    <p class="leg">Lettre en pointillé : voie la plus souvent relevée pour ce train dans cette gare, avec la part des relevés. Point vert : 90 % ou plus ; jaune : 80 à 89 % ; orange : 70 à 79 % ; rouge : moins de 70 %. Seul l'affichage en gare fait foi.</p>
+    <p class="leg">Lettre en pointillé : voie la plus souvent relevée pour ce train dans cette gare, avec la part des relevés. Tiret : voie pas encore relevée. Point vert : 90 % ou plus ; jaune : 80 à 89 % ; orange : 70 à 79 % ; rouge : moins de 70 %. Seul l'affichage en gare fait foi.</p>
   </section>
   <section>
     <h2>Arrêts d'un train</h2>
@@ -69,7 +69,7 @@ const jourTxt=d=>{try{return new Intl.DateTimeFormat('fr-FR',{weekday:'long',day
 async function json(u){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);return r.json();}
 function couleur(p){return p>=90?'#2E9D4A':p>=80?'#D8B400':p>=70?'#E8862A':'#D63A3F';}
 function voie(st){
-  if(!st) return '<span class="vide">pas encore relevée</span>';
+  if(!st) return '<span class="vide">—</span>';
   const tot=Object.values(st).reduce((a,b)=>a+b,0), L=Object.entries(st).sort((a,b)=>b[1]-a[1]);
   const [v,n]=L[0], p=Math.round(100*n/tot);
   const autres=L.slice(1).map(([x,k])=>esc(x)+' '+Math.round(100*k/tot)+' %').join(' · ');
@@ -82,9 +82,9 @@ async function voirGare(u){
   $('gare').value=nom(u); $('sugg').innerHTML=''; $('resG').innerHTML='<p class="vide">Chargement…</p>';
   try{
     const g=await json('g/'+u+'.json'), d=$('jourG').value, L=(g.passages||{})[d]||[];
-    const lignes=L.map(([h,num,term,s])=>`<tr><td class="h">${hh(h)}</td><td class="n">${esc(num)}</td><td>${s==='a'?'<span class="p">arrivée · </span>':''}${esc(nom(term))}</td><td>${voie((g.voies||{})[num])}</td></tr>`).join('');
+    const lignes=L.map(([h,num,term,s])=>`<tr><td class="h">${hh(h)}</td><td class="n">${esc(num)}</td><td>${s==='a'?'<span class="p">arrivée de </span>':''}${esc(nom(term))}</td><td>${voie((g.voies||{})[num])}</td></tr>`).join('');
     $('resG').innerHTML=`<p class="etat">${L.length} passage${L.length>1?'s':''} prévu${L.length>1?'s':''} ; voies relevées sur ${g.jours} jour${g.jours>1?'s':''} depuis le ${esc(jourTxt(g.depuis))}.</p>`+
-      (L.length?`<table><tr><th>Heure</th><th>Train</th><th>Vers</th><th>Voie relevée</th></tr>${lignes}</table>`:'<p class="vide">Aucun passage prévu ce jour-là.</p>');
+      (L.length?`<table><tr><th>Heure</th><th>Train</th><th>Vers / de</th><th>Voie relevée</th></tr>${lignes}</table>`:'<p class="vide">Aucun passage prévu ce jour-là.</p>');
     try{localStorage.setItem('vld-gare',u);}catch(e){}
   }catch(e){ $('resG').innerHTML='<p class="vide">Pas de données pour cette gare.</p>'; }
 }

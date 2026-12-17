@@ -101,9 +101,10 @@ def preparer(b, auj, site):
     for d, trains in par_date.items():
         for num, L in trains.items():
             for arr in L:
-                term = arr[-1][0]
+                orig, term = arr[0][0], arr[-1][0]
                 for i, (u, a, dep) in enumerate(arr):
-                    passages[u][d].append([dep if i < len(arr) - 1 else a, num, term, "a" if i == len(arr) - 1 else "d"])
+                    fin = i == len(arr) - 1          # au terminus : heure d'arrivée et gare d'origine
+                    passages[u][d].append([a if fin else dep, num, orig if fin else term, "a" if fin else "d"])
     # voies relevées depuis le début du service
     service = debut_service(date.fromisoformat(auj)).isoformat()
     voies = defaultdict(lambda: defaultdict(dict))

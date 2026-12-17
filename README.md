@@ -17,7 +17,7 @@ Données SNCF (horaires prévus GTFS, temps réel SIRI ET Lite), licence ODbL.
 
 - `t/<date>/<numéro sans ses 2 derniers chiffres>.json` : `{numéro: [[ [code UIC, arrivée, départ], … ], …]}`
   (exemple : le 872737 est dans `t/2026-12-18/8727.json` ; heures au-delà de 24:00 pour les trains après minuit).
-- `g/<code UIC>.json` : passages prévus dans la gare (`[heure, numéro, terminus, d|a]` par date) et voies relevées
+- `g/<code UIC>.json` : passages prévus dans la gare (`[heure, numéro, terminus, "d"]`, ou `[heure d'arrivée, numéro, origine, "a"]` au terminus, par date) et voies relevées
   (`{numéro: {voie: nombre de jours}}`), depuis le début du service.
 - `gares.json` : nom de chaque gare ; `etat.json` : date de publication et dernier relevé.
 - `index.html` : page de contrôle.
