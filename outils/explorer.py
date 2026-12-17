@@ -187,6 +187,47 @@ def rt():
     brut, tr, typ, enc, dt = telecharger(URL_RT)
     note(f"- Téléchargé : {ko(tr)} transférés, {ko(len(brut))} décompressés, en {dt:.1f} s ; type : {typ}")
 
+def frequence(tours=11, pause=60):
+    """Lit le flux des voies toutes les minutes pendant 10 min : à quelle fréquence change-t-il ?"""
+    import hashlib, xml.etree.ElementTree as ET
+    note("## Fréquence de mise à jour du flux des voies (SIRI ET Lite)\n")
+    loc = lambda t: t.rsplit("}", 1)[-1]
+    prec = None
+    for i in range(tours):
+        t0 = time.time()
+        req = urllib.request.Request(URL_SIRI, headers={"User-Agent": "voie-libre-donnees (mesure unique)"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            brut = r.read(); h = {k: r.headers.get(k, "") for k in ("Last-Modified", "ETag", "Cache-Control", "Age", "Expires", "Date")}
+        voies, plus_recent = {}, ""
+        for ev, e in ET.iterparse(io.BytesIO(brut), events=("end",)):
+            if loc(e.tag) != "EstimatedVehicleJourney": continue
+            nums = [x.text for x in e.iter() if loc(x.tag) == "TrainNumberRef"]
+            ra = next((x.text for x in e if loc(x.tag) == "RecordedAtTime"), "") or ""
+            plus_recent = max(plus_recent, ra)
+            for c in e.iter():
+                if loc(c.tag) not in ("RecordedCall", "EstimatedCall"): continue
+                u = next((x.text for x in c if loc(x.tag) == "StopPointRef"), "")
+                v = next((x.text for x in c if loc(x.tag) in ("DeparturePlatformName", "ArrivalPlatformName")), "")
+                d = next((x.text for x in c if loc(x.tag) in ("ExpectedDepartureTime", "ExpectedArrivalTime")), "")
+                for n in nums: voies[(n, u)] = (v, d)
+            e.clear()
+        empreinte = hashlib.md5(brut).hexdigest()[:8]
+        if prec is None:
+            diff = "—"
+        else:
+            nv = sum(1 for k, x in voies.items() if k in prec and x[0] != prec[k][0])
+            nr = sum(1 for k, x in voies.items() if k in prec and x[1] != prec[k][1])
+            nn = sum(1 for k in voies if k not in prec)
+            diff = f"{nn} arrêts nouveaux, {nv} voies changées, {nr} heures prévues changées"
+        note(f"- {datetime.now(PARIS):%H:%M:%S} · {ko(len(brut))} · empreinte {empreinte} · trajet le plus récent {plus_recent[11:19]} · {diff} · en-têtes {h}")
+        prec = voies
+        if i < tours - 1: time.sleep(max(0, pause - (time.time() - t0)))
+
+if __name__ == "__main__" and "--frequence" in sys.argv:
+    os.makedirs(SORTIE, exist_ok=True); frequence()
+    with open(os.path.join(SORTIE, "frequence.md"), "w") as fh: fh.write("\n".join(lignes) + "\n")
+    sys.exit(0)
+
 if __name__ == "__main__":
     os.makedirs(SORTIE, exist_ok=True)
     note(f"# Mesure des flux SNCF — {datetime.now(PARIS):%d/%m/%Y %H:%M} (heure de Paris)\n")
