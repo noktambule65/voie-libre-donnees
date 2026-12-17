@@ -81,8 +81,14 @@ def gtfs():
     auj = datetime.now(PARIS).strftime("%Y%m%d"); actifs = set()
     noms = z.namelist()
     if "calendar_dates.txt" in noms:
+        tete = z.open("calendar_dates.txt").read(300).decode("utf-8", "replace").splitlines()[:3]
+        note(f"- Début de calendar_dates.txt : `{' | '.join(tete)}`")
+        dates = Counter(); typ = Counter()
         for r in lire("calendar_dates.txt"):
-            if r["date"] == auj and r.get("exception_type") == "1": actifs.add(r["service_id"])
+            r = {k.strip(): (v or "").strip() for k, v in r.items()}
+            dates[r.get("date", "")] += 1; typ[r.get("exception_type", "")] += 1
+            if r.get("date") == auj and r.get("exception_type") == "1": actifs.add(r["service_id"])
+        note(f"- calendar_dates : {sum(dates.values())} lignes, dates de {min(dates)} à {max(dates)}, types {dict(typ)}, aujourd'hui {dates.get(auj, 0)} lignes")
     if "calendar.txt" in noms:
         jour = ["monday","tuesday","wednesday","thursday","friday","saturday","sunday"][datetime.now(PARIS).weekday()]
         for r in lire("calendar.txt"):
@@ -95,7 +101,7 @@ def gtfs():
         n += 1
         t = trips.get(r["trip_id"])
         if not t or t["service_id"] not in actifs: continue
-        num = t.get("trip_short_name") or t.get("trip_headsign") or ""
+        num = (t.get("trip_short_name") or t.get("trip_headsign") or "").strip()
         s = stops.get(r["stop_id"], {})
         if num in TRAINS_TEMOINS: temoins[num].append((int(r["stop_sequence"]), r["arrival_time"], r["departure_time"], s.get("stop_name", r["stop_id"]), r["stop_id"]))
         if TARBES in r["stop_id"]: tarbes.append((r["departure_time"], num, t.get("trip_headsign", "")))
@@ -108,47 +114,67 @@ def gtfs():
     note(f"\n**Tarbes aujourd'hui** : {len(tarbes)} passages prévus. Premiers : " + ", ".join(f"{h[:5]} {num}" for h, num, _ in tarbes[:12]))
 
 def siri():
+    import xml.etree.ElementTree as ET
     note("\n## 2. Voies en temps réel (SIRI ET Lite, bêta)\n")
     brut, tr, typ, enc, dt = telecharger(URL_SIRI)
     note(f"- Téléchargé : {ko(tr)} transférés (compression : {enc or 'aucune'}), {ko(len(brut))} une fois décompressé, en {dt:.1f} s ; type : {typ}")
-    m0 = mem()
-    try:
-        d = json.loads(brut); forme = "JSON"
-    except Exception as e:
-        note(f"- Pas du JSON ({e}) ; début : `{brut[:300]!r}`"); return
-    note(f"- Format : {forme} ; mémoire max après lecture complète : {mem():.0f} Mo (avant : {m0:.0f} Mo)")
-    c = chemins(d)
-    note("- Structure (chemins les plus fréquents) :")
-    for k, v in c.most_common(45): note(f"  - `{k}` × {v}")
-    acc = defaultdict(list); cles_voie(d, acc)
-    note("- Champs qui ressemblent à une voie :")
-    for k, L in acc.items():
-        vals = [valeur(x) for x in L]; pleins = [v for v in vals if v not in ("", None)]
-        note(f"  - `{k}` : {len(L)} fois, {len(pleins)} remplis ; exemples : {Counter(map(str, pleins)).most_common(8)}")
-    # trajets qui passent à Tarbes
-    texte = brut.decode("utf-8", "replace"); note(f"- « {TARBES} » apparaît {texte.count(TARBES)} fois ; « Tarbes » {texte.count('Tarbes')} fois")
-    trajets = []
-    def chercher(o):
-        if isinstance(o, dict):
-            if "EstimatedCalls" in o or "RecordedCalls" in o: trajets.append(o); return
-            for v in o.values(): chercher(v)
-        elif isinstance(o, list):
-            for v in o: chercher(v)
-    chercher(d); note(f"- Trajets (EstimatedVehicleJourney) : {len(trajets)}")
-    passe = [t for t in trajets if TARBES in json.dumps(t)]
-    note(f"- Dont passant par Tarbes : {len(passe)}")
-    if passe:
-        with open(os.path.join(SORTIE, "exemple-siri-tarbes.json"), "w") as f: json.dump(passe[:3], f, ensure_ascii=False, indent=1)
-        note("- Trois exemples complets enregistrés dans `mesures/exemple-siri-tarbes.json`")
-    elif trajets:
-        with open(os.path.join(SORTIE, "exemple-siri.json"), "w") as f: json.dump(trajets[:2], f, ensure_ascii=False, indent=1)
-        note("- Deux exemples enregistrés dans `mesures/exemple-siri.json`")
-    numeros = Counter()
-    for t in trajets:
-        s = json.dumps({k: v for k, v in t.items() if k not in ("EstimatedCalls", "RecordedCalls")}, ensure_ascii=False)
+    m0 = mem(); t0 = time.time(); now = datetime.now(PARIS)
+    loc = lambda tag: tag.rsplit("}", 1)[-1]
+    chem = Counter(); pile = []; nj = 0; ncalls = 0; voies = Counter(); exemples = []; temoins = Counter()
+    champs_trajet = Counter(); avance = []; statuts = Counter(); appels_tarbes = []
+    def txt(e, nom):
+        for x in e.iter():
+            if loc(x.tag) == nom and x.text: return x.text.strip()
+        return ""
+    for ev, e in ET.iterparse(io.BytesIO(brut), events=("start", "end")):
+        if ev == "start":
+            pile.append(loc(e.tag))
+            if len(pile) <= 12: chem["/".join(pile[2:])] += 1
+            continue
+        nom = pile.pop()
+        if nom != "EstimatedVehicleJourney": continue
+        nj += 1
+        for c in e:
+            if loc(c.tag) not in ("EstimatedCalls", "RecordedCalls"): champs_trajet[f"{loc(c.tag)}={(c.text or '').strip()[:40]}" if nj <= 2 else loc(c.tag)] += 1
+        entete = " ".join((x.text or "") for x in e.iter() if loc(x.tag) not in ("EstimatedCall", "RecordedCall") and x.text)
         for num in TRAINS_TEMOINS:
-            if num in s: numeros[num] += 1
-    note(f"- Trains témoins retrouvés (hors arrêts) : {dict(numeros)}")
+            if num in entete: temoins[num] += 1
+        passe = False
+        for call in e.iter():
+            if loc(call.tag) not in ("EstimatedCall", "RecordedCall"): continue
+            ncalls += 1; sp = txt(call, "StopPointRef")
+            for k in ("ArrivalPlatformName", "DeparturePlatformName", "ArrivalStopAssignment", "DepartureStopAssignment"):
+                v = txt(call, k)
+                if v: voies[k] += 1
+            for k in ("DepartureStatus", "ArrivalStatus"):
+                v = txt(call, k)
+                if v: statuts[f"{k}={v}"] += 1
+            dp = txt(call, "DeparturePlatformName"); ad = txt(call, "AimedDepartureTime")
+            if dp and ad:
+                try: avance.append((datetime.fromisoformat(ad.replace("Z", "+00:00")) - now).total_seconds() / 60)
+                except Exception: pass
+            if TARBES in sp:
+                passe = True
+                appels_tarbes.append((ad or txt(call, "AimedArrivalTime"), entete[:80], dp or txt(call, "ArrivalPlatformName"), txt(call, "DepartureStatus")))
+        if passe and len(exemples) < 3: exemples.append(ET.tostring(e, encoding="unicode"))
+        e.clear()
+    note(f"- Lecture au fil de l'eau : {time.time()-t0:.1f} s ; mémoire max : {mem():.0f} Mo (avant : {m0:.0f} Mo)")
+    note(f"- {nj} trajets, {ncalls} arrêts")
+    note("- Structure (chemins les plus fréquents) :")
+    for k, v in chem.most_common(40): note(f"  - `{k}` × {v}")
+    note("- Champs d'un trajet (2 premiers avec valeur) : " + ", ".join(f"`{k}`×{v}" for k, v in champs_trajet.most_common(30)))
+    note(f"- Arrêts avec voie : {dict(voies)}")
+    note(f"- Statuts : {dict(statuts.most_common(12))}")
+    if avance:
+        avance.sort(); n = len(avance)
+        note(f"- Voie de départ connue pour des départs prévus entre {avance[0]:.0f} et {avance[-1]:.0f} min par rapport à maintenant (médiane {avance[n//2]:.0f}, 90 % avant {avance[int(n*0.9)]:.0f} min)")
+    note(f"- Trains témoins retrouvés : {dict(temoins)}")
+    appels_tarbes.sort()
+    note(f"- Passages à Tarbes dans le flux : {len(appels_tarbes)}")
+    for a in appels_tarbes[:15]: note(f"  - {a[0][11:16]} · {a[1]} · voie {a[2] or '?'} {a[3]}")
+    if exemples:
+        with open(os.path.join(SORTIE, "exemple-siri-tarbes.xml"), "w") as f: f.write("\n\n".join(exemples))
+        note("- Exemples complets enregistrés dans `mesures/exemple-siri-tarbes.xml`")
 
 def rt():
     note("\n## 3. Retards (GTFS-RT Trip Updates)\n")
