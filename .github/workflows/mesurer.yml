@@ -1,0 +1,21 @@
+# Mesure unique des flux SNCF (essai de développement), lancée à la main seulement.
+name: Mesurer les flux SNCF
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mesurer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mesurer
+        run: python3 outils/explorer.py
+      - name: Enregistrer le rapport
+        run: |
+          git config user.name "voie-libre-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          git add mesures
+          git commit -m "Mesure des flux SNCF" || echo "rien à enregistrer"
+          git push
