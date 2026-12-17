@@ -2,6 +2,11 @@
 name: Mesurer les flux SNCF
 on:
   workflow_dispatch:
+    inputs:
+      options:
+        description: "Options (ex. --gtfs)"
+        required: false
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -11,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Mesurer
-        run: python3 outils/explorer.py
+        run: python3 outils/explorer.py ${{ inputs.options }}
       - name: Enregistrer le rapport
         run: |
           git config user.name "voie-libre-donnees"

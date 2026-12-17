@@ -14,7 +14,8 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-URL_GTFS = "https://eu.ftp.opendatasoft.com/sncf/plandata/export-opendata-sncf-gtfs.zip"
+URLS_GTFS = ["https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip",
+             "https://eu.ftp.opendatasoft.com/sncf/plandata/export-opendata-sncf-gtfs.zip"]
 URL_SIRI = "https://proxy.transport.data.gouv.fr/resource/sncf-siri-lite-estimated-timetable"
 URL_RT = "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates"
 TARBES = "87671008"          # code UIC de Tarbes, gare témoin
@@ -65,8 +66,13 @@ def valeur(v):
     return v
 
 def gtfs():
-    note("## 1. Horaires prévus (GTFS)\n")
-    brut, tr, typ, enc, dt = telecharger(URL_GTFS)
+    for u in URLS_GTFS:
+        try: gtfs1(u)
+        except Exception as e: note(f"\n**Erreur pour {u} : {e!r}**")
+
+def gtfs1(url):
+    note(f"\n## 1. Horaires prévus (GTFS) — {url.rsplit('/',1)[-1]}\n")
+    brut, tr, typ, enc, dt = telecharger(url)
     note(f"- Téléchargé : {ko(tr)} en {dt:.1f} s")
     z = zipfile.ZipFile(io.BytesIO(brut))
     for i in z.infolist(): note(f"  - {i.filename} : {ko(i.file_size)}")
@@ -184,7 +190,7 @@ def rt():
 if __name__ == "__main__":
     os.makedirs(SORTIE, exist_ok=True)
     note(f"# Mesure des flux SNCF — {datetime.now(PARIS):%d/%m/%Y %H:%M} (heure de Paris)\n")
-    for f in (siri, rt, gtfs):
+    for f in ((gtfs,) if "--gtfs" in sys.argv else (siri, rt, gtfs)):
         try: f()
         except Exception as e: note(f"\n**Erreur dans {f.__name__} : {e!r}**")
     note(f"\nMémoire max du programme : {mem():.0f} Mo")
