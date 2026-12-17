@@ -1,0 +1,23 @@
+# Essai complet lancé à la main (développement) : un relevé des voies, puis la préparation de la nuit et la
+# publication sur la branche « pages ». Le fonctionnement normal tourne sur l'hébergement (alwaysdata).
+name: Essai du programme
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VLD_ETAT: ${{ runner.temp }}/etat
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Relevé des voies
+        run: cd programme && python3 releve.py
+      - name: Préparation et publication
+        run: cd programme && /usr/bin/time -v python3 nuit.py --essai 2> temps.txt; s=$?; grep -E "Maximum resident|Elapsed" temps.txt; exit $s
+      - name: Journal
+        if: always()
+        run: cat "$VLD_ETAT/journal.txt" || true
