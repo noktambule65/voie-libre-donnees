@@ -1,0 +1,76 @@
+code	nom	numero	etat	departs	arrivees	heure
+BAL	Bâle (CH)	85000109	ok	35	47	18/12 12:36
+BCW	Barcelona Sants	71718010	ok	0	1	18/12 12:36
+FGV	Figueres Vilafant	71043075	ok	1	1	18/12 12:36
+PBO	Portbou (ES)	71793150	ok	0	0	18/12 12:36
+UGB	Augsburg-Hbf	80021402	ok	0	0	18/12 12:36
+RSF	Berlin Ostbahnhof	80030049	ok	0	0	18/12 12:36
+BHF	Berlin Hbf	80659698	ok	0	0	18/12 12:36
+FK	Frankfurt (Main) Hbf	80110684	ok	2	2	18/12 12:36
+MAN	Mannheim	80140087	ok	4	4	18/12 12:36
+KHB	Karlsruhe-Hbf	80142281	ok	0	0	18/12 12:36
+BBM	Baden-Baden	80142778	ok	0	0	18/12 12:36
+APW	Appenweier	80142893	ok	0	0	18/12 12:36
+LKL	Legelshurst	80142901	ok	0	0	18/12 12:36
+KRK	Kork	80142919	ok	0	0	18/12 12:36
+KE	Kehl (DE)	80142927	ok	2	2	18/12 12:36
+OFN	Offenburg	80143099	ok	0	0	18/12 12:36
+FBG	Freiburg (Breisgau) Hbf	80143503	ok	0	0	18/12 12:36
+MUK	Müllheim (Baden)	80144139	ok	1	1	18/12 12:36
+NBG	Neuenburg (DE)	80144154	ok	2	2	18/12 12:36
+WOR	Woerth-Am-Rhein	80191031	ok	1	1	18/12 12:36
+HGB	Hagenbach	80191049	ok	2	2	18/12 12:36
+ZBR	Berg (Pfalz)	80191064	ok	2	2	18/12 12:36
+NST	Neustadt (Weinstr) Hbf	80194043	ok	0	1	18/12 12:36
+LND	Landau (Pfalz) Hbf	80194266	ok	1	1	18/12 12:36
+WND	Winden Pfalz	80194324	ok	2	2	18/12 12:36
+KAL	Kaiserslautern Hbf	80196980	ok	2	2	18/12 12:36
+MU	München Hbf	80203471	ok	0	0	18/12 12:36
+TRR	Trier Hbf	80251819	ok	0	0	18/12 12:36
+KZM	Konz Mitte	80251850	ok	0	0	18/12 12:36
+PFL	Perl	80251967	ok	0	0	18/12 12:36
+SBK	Saarbrücken	80253914	ok	5	7	18/12 12:36
+STG	Stuttgart Hbf	80290346	ok	0	0	18/12 12:36
+ULM	Ulm Hbf	80291039	ok	0	0	18/12 12:36
+MXR	Maximiliansau im Rüsten	80646133	ok	2	2	18/12 12:36
+NBU	Neuburg (Rhein)	80646141	ok	2	2	18/12 12:36
+LUX	Luxembourg	82001000	ok	6	8	18/12 12:36
+HOW	Howald	82002501	ok	5	5	18/12 12:36
+BTG	Bettembourg (LU)	82006030	ok	10	10	18/12 12:36
+PTG	Pétange	82009300	ok	3	3	18/12 12:36
+ROG	Rodange	82009407	ok	3	3	18/12 12:36
+TSU	Torino Porta Susa	83000356	ok	3	3	18/12 12:36
+OUX	Oulx Cesana Clav Sestriere	83002048	ok	2	2	18/12 12:36
+TGO	Torino Lingotto	83004523	ok	0	0	18/12 12:36
+MPR	Milano Porta Garibaldi	83016451	ok	1	1	18/12 12:36
+VIN	Vintimille (IT)	83045013	ok	3	5	18/12 12:36
+GPL	La Plaine (CH)	85010017	ok	4	5	18/12 12:36
+SYF	Satigny	85010033	ok	6	6	18/12 12:36
+GCO	Genève Cornavin	85010082	ok	57	59	18/12 12:36
+CCV	Coppet	85010231	ok	19	23	18/12 12:36
+VLB	Vallorbe (CH)	85011031	ok	5	6	18/12 12:36
+NNS	Renens VD	85011189	ok	64	64	18/12 12:36
+LAU	Lausanne	85011205	ok	69	73	18/12 12:36
+MXX	Montreux	85013003	ok	34	34	18/12 12:36
+AGL	Aigle	85014001	ok	33	33	18/12 12:36
+BXX	Bex	85014027	ok	16	18	18/12 12:36
+ICE	St-Maurice	85014035	ok	15	16	18/12 12:36
+MGY	Martigny	85015008	ok	15	17	18/12 12:36
+VYZ	Vernayaz MC	85015610	ok	4	4	18/12 12:36
+HTF	Le Châtelard Frontière	85015685	ok	5	5	18/12 12:36
+ZU	Zürich HB	85030007	ok	33	38	18/12 12:36
+NEL	Neuchâtel	85042218	ok	22	21	18/12 12:36
+LCD	La Chaux-de-Fonds	85043141	ok	8	7	18/12 12:36
+EDL	Crêt-du-Locle (le)	85043158	ok	6	6	18/12 12:36
+LLO	Locle (Le)	85043166	ok	4	4	18/12 12:36
+BNE	Bern	85070003	ok	28	28	18/12 12:36
+GVI	Genève-Eaux-Vives (CH)	85162735	ok	29	29	18/12 12:36
+HBU	Chêne-Bourg (CH)	85162743	ok	28	28	18/12 12:36
+BRU	Bruxelles-Midi (BE)	88140010	ok	2	2	18/12 12:36
+ERQ	Erquelinnes (BE)	88716050	ok	1	1	18/12 12:36
+CLF	Charleroi-Sud	88720090	ok	1	1	18/12 12:36
+MOJ	Mons	88810000	ok	1	1	18/12 12:36
+TNA	Tournai	88850010	ok	2	2	18/12 12:36
+FYN	Froyennes	88850685	ok	4	4	18/12 12:36
+MOU	Mouscron (BE)	88857040	ok	4	4	18/12 12:36
+QRT	Kortrijk (Courtrai)	88960080	ok	2	2	18/12 12:36
