@@ -4,7 +4,7 @@ leur nom comme le fait l'appli (Open-Meteo, count=1, language=fr, nom sans paren
 Puis Train Nomade pour les trois gares étrangères auxquelles l'appli prête un numéro commençant par 87.
 Entrée : mesures/correspondances-etrangeres.json ; sortie : mesures/geocodage-etrangeres.tsv. Lancé à la main.
 """
-import csv, json, math, os, time, urllib.parse, urllib.request
+import csv, json, math, os, time, urllib.error, urllib.parse, urllib.request
 ICI = os.path.join(os.path.dirname(__file__), "..", "mesures")
 UA = {"User-Agent": "voie-libre-donnees (verification unique)"}
 
@@ -12,8 +12,13 @@ def dist(a, b, c, d):
     return 6371 * 2 * math.asin(math.sqrt(math.sin(math.radians(c - a) / 2) ** 2 + math.cos(math.radians(a)) * math.cos(math.radians(c)) * math.sin(math.radians(d - b) / 2) ** 2))
 
 def json_de(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as r:
-        return json.loads(r.read().decode("utf-8"))
+    for essai in range(4):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.URLError:
+            if essai == 3: raise
+            time.sleep(3 + 3 * essai)
 
 T = json.load(open(os.path.join(ICI, "correspondances-etrangeres.json"), encoding="utf-8"))
 out = []
@@ -30,7 +35,7 @@ for x in T:
         d = round(dist(v["latitude"], v["longitude"], x["lat"], x["lon"]), 1)
     ligne = {"code": x["code"], "recherche": x["recherche"], "trouve": (v or {}).get("name", "") + " (" + (v or {}).get("country_code", "") + ", " + (v or {}).get("admin1", "") + ")" if v else "rien",
              "ecart_km": d}
-    print(ligne, flush=True); out.append(ligne); time.sleep(0.5)
+    print(ligne, flush=True); out.append(ligne); time.sleep(1.2)
 with open(os.path.join(ICI, "geocodage-etrangeres.tsv"), "w", encoding="utf-8", newline="") as f:
     w = csv.DictWriter(f, fieldnames=["code", "recherche", "trouve", "ecart_km"], delimiter="\t"); w.writeheader(); w.writerows(out)
 
