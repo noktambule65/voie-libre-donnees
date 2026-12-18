@@ -2,6 +2,11 @@
 name: Gares hors de France
 on:
   workflow_dispatch:
+    inputs:
+      outil:
+        description: "Programme à lancer"
+        required: false
+        default: "gares_etrangeres.py"
 permissions:
   contents: write
 jobs:
@@ -11,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Lister les gares et interroger Train Nomade
-        run: python3 outils/gares_etrangeres.py
+        run: python3 outils/${{ inputs.outil }}
       - name: Enregistrer le résultat
         run: |
           git config user.name "voie-libre-donnees"
