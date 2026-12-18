@@ -1,0 +1,142 @@
+numero	nom	lat	lon	trains	familles	trainnomade
+71043075	FIGUERES-VILAFANT	42.26458100	2.943028000	74	TGV INOUI	200 · 1 passages · - voies
+71718010	Barcelone-Sants	41.37896100	2.139834000	74	TGV INOUI	200 · 1 passages · - voies
+71793000	GIRONA	41.97937100	2.816957000	74	TGV INOUI	200 · 1 passages · - voies
+71793150	Portbou	42.42470100	3.158034000	35	Train TER, Car TER	200 · 0 passages · - voies
+80021402	Augsburg Hbf	48.36540000	10.88600000	45	ICE	200 · 0 passages · - voies
+80030049	Berlin Ostbahnhof	52.51060000	13.43500000	13	ICE	200 · 0 passages · - voies
+80030254	Berlin-Spandau	52.53440000	13.19840000	5	ICE	200 · 0 passages · - voies
+80053652	Kassel-Wilhelmshoehe	51.31300000	9.446900000	13	ICE	200 · 0 passages · - voies
+80077990	Berlin-Gesundbrunnen	52.54880000	13.39100000	20	ICE	200 · 0 passages · - voies
+80110650	Frankfurt (Main) Sued	50.09920000	8.686100000	1	ICE	200 · 0 passages · - voies
+80110684	Francfort sur le Main	50.10730000	8.662400000	222	ICE	200 · 3 passages · - voies
+80140087	Mannheim Hbf	49.47940000	8.469600000	239	ICE	200 · 3 passages · - voies
+80142281	Karlsruhe Hbf	48.99350000	8.401900000	359	ICE	200 · 0 passages · - voies
+80142778	Baden-Baden	48.79030000	8.190900000	44	ICE	200 · 0 passages · - voies
+80142893	Appenweier	48.54190000	7.973500000	193	Car TER, Train TER	200 · 0 passages · - voies
+80142901	Legelshurst	48.55850000	7.913800000	193	Car TER, Train TER	200 · 0 passages · - voies
+80142919	Kork	48.57020000	7.874400000	193	Car TER, Train TER	200 · 0 passages · - voies
+80142927	Kehl	48.57670000	7.806300000	289	Train TER, Car TER	200 · 0 passages · - voies
+80143099	Offenburg	48.47650000	7.946800000	264	Car TER, Train TER, TGV INOUI	200 · 0 passages · - voies
+80143198	Lahr (Schwarzw)	48.34060000	7.835300000	28	TGV INOUI	200 · 0 passages · - voies
+80143255	Ringsheim	48.24890000	7.773200000	34	TGV INOUI	200 · 0 passages · - voies
+80143503	Freiburg (Breisgau) Hbf	47.99790000	7.841600000	36	TGV INOUI, Train TER	200 · 0 passages · - voies
+80144139	Muellheim (Baden)	47.81000000	7.599600000	18	Train TER, Car TER	200 · 1 passages · - voies
+80144154	Neuenburg (Baden)	47.81150000	7.562800000	18	Train TER, Car TER	200 · 2 passages · - voies
+80160432	Erfurt Hbf	50.97200000	11.03830000	21	ICE	200 · 0 passages · - voies
+80191031	Woerth (Rhein)	49.04570000	8.273200000	59	Train TER	200 · 1 passages · - voies
+80191049	Hagenbach	49.01600000	8.253000000	57	Train TER	200 · 1 passages · - voies
+80191064	Berg (Pfalz)	48.98070000	8.212800000	57	Train TER	200 · 1 passages · - voies
+80194043	Neustadt (Weinstr) Hbf	49.34960000	8.140300000	50	Train TER	200 · 2 passages · - voies
+80194209	Maikammer-Kirrweiler	49.30556000	8.147223000	46	Train TER	200 · 2 passages · - voies
+80194217	Edenkoben	49.28185000	8.140550000	49	Train TER	200 · 2 passages · - voies
+80194225	Edesheim (Pfalz)	49.26361100	8.139167000	46	Train TER	200 · 2 passages · - voies
+80194233	Knöringen-Essingen	49.23750000	8.148334000	46	Train TER	200 · 2 passages · - voies
+80194266	Landau (Pfalz) Hbf	49.19820000	8.126000000	51	Train TER	200 · 2 passages · - voies
+80194308	Insheim	49.15724000	8.152140000	2	Train TER	200 · 0 passages · - voies
+80194316	Rohrbach (Pfalz)	49.13812000	8.141650000	1	Train TER	200 · 0 passages · - voies
+80194324	Winden (Pfalz)	49.09540000	8.122400000	53	Train TER	200 · 2 passages · - voies
+80194332	Schaidt (Pfalz)	49.06111100	8.079722000	52	Train TER	200 · 2 passages · - voies
+80196980	Kaiserslautern Hbf	49.43590000	7.768800000	64	ICE	200 · 1 passages · - voies
+80197871	Kapsweyer	49.03888900	8.022222000	52	Train TER	200 · 2 passages · - voies
+80203471	Munich	48.14010000	11.55870000	45	ICE	200 · 0 passages · - voies
+80230029	Halle (Saale) Hbf	51.47700000	11.98660000	21	ICE	200 · 0 passages · - voies
+80251819	Trèves	49.75680000	6.652200000	5	Train TER	200 · 0 passages · - voies
+80251850	Konz Mitte	49.70004600	6.573290000	5	Train TER	200 · 0 passages · - voies
+80251967	Perl	49.47310000	6.369300000	5	Train TER	200 · 0 passages · - voies
+80253914	Sarrebruck	49.24100000	6.991000000	226	ICE, TramTrain, Train TER, Car TER	200 · 7 passages · - voies
+80290346	Stuttgart Hbf	48.78460000	9.183700000	224	ICE	200 · 1 passages · - voies
+80291039	Ulm Hbf	48.39960000	9.982800000	45	ICE	200 · 0 passages · - voies
+80359331	Steinfeld (Pfalz)	49.04472200	8.039444000	52	Train TER	200 · 2 passages · - voies
+80359349	Schweighofen	49.03278000	7.999166000	52	Train TER	200 · 2 passages · - voies
+80646133	Maximiliansau Im Ruesten	49.03500000	8.279600000	56	Train TER	200 · 1 passages · - voies
+80646141	Neuburg (Rhein)	48.99210000	8.238100000	57	Train TER	200 · 1 passages · - voies
+80659698	Berlin Hbf-Lehrter Bahnhof Nord	52.52513000	13.36925000	34	ICE	200 · 0 passages · - voies
+80659714	Berlin Suedkreuz	52.47610000	13.36610000	21	ICE	200 · 0 passages · - voies
+80920793	Neustadt (Weinstraße) Süd	49.34127400	8.157027000	45	Train TER	200 · 2 passages · - voies
+82001000	Luxembourg	49.59972200	6.134722000	1183	Train TER, TGV INOUI, Car TER	200 · 12 passages · - voies
+82002501	Howald	49.58032000	6.132320000	408	Train TER, Car TER	200 · 4 passages · - voies
+82006030	Bettembourg	49.51611100	6.101111000	830	Train TER, TGV INOUI, Car TER	200 · 7 passages · - voies
+82007104	Luxembourg secteur Hollerich	49.59586000	6.118780000	48	Train TER	200 · 2 passages · - voies
+82007146	Dippach secteur Reckange	49.57252000	5.995120000	48	Train TER	200 · 2 passages · - voies
+82007187	Bascharage secteur Sanem	49.55850000	5.924900000	48	Train TER	200 · 2 passages · - voies
+82009300	Petange	49.55419000	5.878600000	48	Train TER	200 · 2 passages · - voies
+82009407	Rodange	49.55091100	5.843642000	50	Train TER, Car TER	200 · 2 passages · - voies
+83000356	Turin Porta Susa	45.07411800	7.666675000	52	TGV INOUI	200 · 2 passages · - voies
+83002048	OULX CESANA CLAVIERE SESTRIERE	45.03879500	6.831431000	55	TGV INOUI	200 · 3 passages · - voies
+83004523	TORINO LINGOTTO	45.02660400	7.657470000	3	TGV INOUI	200 · 0 passages · - voies
+83016451	MILANO PORTA GARIBALDI	45.48491600	9.187694000	55	TGV INOUI	200 · 2 passages · - voies
+83045013	VENTIMIGLIA	43.79256900	7.610233000	371	Train TER	200 · 7 passages · - voies
+85000109	Basel SBB	47.54740000	7.589560000	343	Train TER, Lyria, Car TER	200 · 67 passages · - voies
+85010009	Zimeysa	46.22126300	6.065739000	52	Train TER	200 · 6 passages · - voies
+85010017	La Plaine (Suisse)	46.17866000	5.999991000	28	Train TER	200 · 6 passages · - voies
+85010025	Russin	46.18777100	6.017553000	52	Train TER	200 · 5 passages · - voies
+85010033	Satigny	46.21424000	6.037490000	52	Train TER	200 · 6 passages · - voies
+85010066	Meyrin	46.22235000	6.076900000	52	Train TER	200 · 6 passages · - voies
+85010074	Vernier	46.22071000	6.093892000	57	Train TER	200 · 6 passages · - voies
+85010082	Genève Cornavin	46.21022000	6.142440000	665	Train TER, Lyria, Car TER	200 · 63 passages · - voies
+85010116	Les Tuileries	46.24994500	6.147342000	297	Train TER	200 · 17 passages · - voies
+85010124	Creux-de-Genthod	46.26375800	6.161319000	297	Train TER	200 · 17 passages · - voies
+85010132	Pont-Céard	46.28739000	6.162667000	297	Train TER	200 · 17 passages · - voies
+85010140	Mies	46.29987900	6.169566000	297	Train TER	200 · 17 passages · - voies
+85010157	Tannay	46.30763600	6.181127000	297	Train TER	200 · 17 passages · - voies
+85010207	Chambésy	46.24237800	6.147342000	297	Train TER	200 · 18 passages · - voies
+85010215	Genthod-Bellevue	46.25672800	6.153962000	297	Train TER	200 · 17 passages · - voies
+85010223	Versoix	46.27971700	6.165748000	297	Train TER	200 · 17 passages · - voies
+85010231	Coppet	46.31737800	6.187829000	358	Train TER	200 · 27 passages · - voies
+85010264	Geneve-Aeroport	46.23116700	6.110252000	2	Train TER	200 · 18 passages · - voies
+85010306	Nyon	46.38442000	6.235960000	61	Train TER	200 · 20 passages · - voies
+85010314	Gland	46.41999500	6.269138000	61	Train TER	200 · 9 passages · - voies
+85010330	Rolle	46.46275000	6.336400000	61	Train TER	200 · 9 passages · - voies
+85010355	Allaman	46.47575000	6.399700000	61	Train TER	200 · 20 passages · - voies
+85010371	Morges	46.51110000	6.493960000	61	Train TER	200 · 32 passages · - voies
+85011031	Vallorbe	46.71242000	6.370570000	78	Lyria, Train TER, Car TER	200 · 7 passages · - voies
+85011189	Renens VD	46.53704000	6.578930000	61	Train TER	200 · 63 passages · - voies
+85011205	Lausanne	46.51679000	6.629090000	128	Lyria, Train TER	200 · 77 passages · - voies
+85012005	Vevey	46.46300000	6.843440000	54	Train TER	200 · 42 passages · - voies
+85013003	Montreux	46.43588000	6.910430000	54	Train TER	200 · 31 passages · - voies
+85013037	Villeneuve	46.39837000	6.926990000	54	Train TER	200 · 19 passages · - voies
+85014001	Aigle	46.31685000	6.963670000	54	Train TER	200 · 31 passages · - voies
+85014027	Bex	46.25146000	7.000670000	54	Train TER	200 · 19 passages · - voies
+85014035	St-Maurice	46.21637000	7.002040000	54	Train TER	200 · 17 passages · - voies
+85015008	Martigny	46.10583000	7.079110000	57	Train TER	200 · 22 passages · - voies
+85015610	Vernayaz MC	46.13041400	7.044608000	29	Train TER	200 · 5 passages · - voies
+85015628	Salvan	46.12161200	7.021049000	29	Train TER	200 · 5 passages · - voies
+85015636	Les Marécottes	46.11231200	7.011692000	29	Train TER	200 · 5 passages · - voies
+85015644	Le Trétien	46.10231800	6.997726000	29	Train TER	200 · 5 passages · - voies
+85015651	Finhaut	46.08240400	6.976131000	29	Train TER	200 · 5 passages · - voies
+85015669	Le Chatelard VS	46.06028900	6.958021000	28	Train TER	200 · 5 passages · - voies
+85015685	Le Châtelard Frontière	46.05325900	6.950241000	29	Train TER	200 · 5 passages · - voies
+85030007	Zuerich HB	47.37817000	8.540190000	112	Lyria	200 · 42 passages · - voies
+85042150	Travers	46.94241000	6.676570000	12	Train TER	200 · 2 passages · - voies
+85042218	Neuchatel	46.99673000	6.935710000	10	Train TER	200 · 27 passages · - voies
+85043141	La Chaux-de-Fonds	47.09865000	6.826030000	21	Train TER	200 · 17 passages · - voies
+85043158	Le Crêt-du-Locle	47.07760000	6.785190000	20	Train TER	200 · 7 passages · - voies
+85043166	Le Locle	47.05786000	6.746160000	22	Train TER, Car TER	200 · 7 passages · - voies
+85043216	La Chaux-de-Fonds Les Forges	47.09140400	6.812825000	19	Train TER	200 · 7 passages · - voies
+85070003	Bern	46.94882000	7.439120000	2	Train TER	200 · 27 passages · - voies
+85161554	Lancy-Pont-Rouge	46.18696300	6.125174000	370	Train TER	200 · 27 passages · - voies
+85162727	Genève-Champel	46.19219100	6.153505000	370	Train TER	200 · 27 passages · - voies
+85162735	Genève-Eaux-Vives	46.20144400	6.166580000	370	Train TER	200 · 27 passages · - voies
+85162743	Chêne-Bourg	46.19660700	6.197253000	370	Train TER	200 · 26 passages · - voies
+85162834	Genève-Sécheron	46.22243800	6.144557000	297	Train TER	200 · 17 passages · - voies
+85171421	Lancy-Bachet	46.17433300	6.129372000	370	Train TER	200 · 27 passages · - voies
+85303032	Les Fumeaux	46.12080000	7.052200000	28	Train TER	200 · 5 passages · - voies
+85303347	La Médettaz	46.10883200	7.007843000	28	Train TER	200 · 5 passages · - voies
+88140010	Bruxelles Midi	50.83600000	4.336000000	379	TGV INOUI, Train	200 · 1 passages · - voies
+88716050	ERQUELINNES	50.30400000	4.113000000	57	Train TER	200 · 2 passages · - voies
+88716472	ERQUELINNES-VILLAGE	50.30953900	4.130281000	57	Train TER	200 · 2 passages · - voies
+88716621	SOLRE-SUR-SAMBRE	50.31263900	4.158431000	57	Train TER	200 · 2 passages · - voies
+88716704	LABUISSIERE	50.31613900	4.186581000	57	Train TER	200 · 2 passages · - voies
+88716886	FONTAINE-VALMONT	50.32043900	4.211775000	57	Train TER	200 · 2 passages · - voies
+88717124	LOBBES	50.34638400	4.260988000	57	Train TER	200 · 2 passages · - voies
+88718114	THUIN	50.34273900	4.288914000	57	Train TER	200 · 2 passages · - voies
+88718296	HOURPES	50.36370000	4.308700000	24	Train TER	200 · 2 passages · - voies
+88718379	LANDELIES	50.37731400	4.350981000	57	Train TER	200 · 2 passages · - voies
+88718528	MARCHIENNE-ZONE	50.39716600	4.389017000	57	Train TER	200 · 2 passages · - voies
+88720090	Charleroi-Central	50.40439300	4.438504000	57	Train TER	200 · 2 passages · - voies
+88810000	Mons	50.45400000	3.942000000	71	Train	200 · 0 passages · - voies
+88850010	Tournai	50.61300000	3.396000000	103	Train TER	200 · 3 passages · - voies
+88850685	FROYENNES	50.62900000	3.355000000	103	Train TER	200 · 3 passages · - voies
+88857040	Mouscron	50.73800000	3.225000000	92	Train TER, Car TER	200 · 4 passages · - voies
+88960080	Courtrai	50.82456100	3.264258000	86	Train TER	200 · 4 passages · - voies
