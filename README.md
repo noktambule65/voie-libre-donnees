@@ -7,7 +7,7 @@ Données SNCF (horaires prévus GTFS, temps réel SIRI ET Lite), licence ODbL.
 
 ## Fonctionnement
 
-- `.github/workflows/nuit.yml`, chaque nuit vers 3 h 30 : lance `programme/nuit.py`, qui lit les horaires prévus SNCF
+- `.github/workflows/nuit.yml`, chaque nuit vers 3 h 30 (rattrapages à 4 h 30, 5 h 30 et 6 h 30 si besoin, et un nouvel essai 5 min après un échec) : lance `programme/nuit.py`, qui lit les horaires prévus SNCF
   (GTFS : trains et cars TER) et publie les fichiers ci-dessous sur la branche `pages`, servie par GitHub Pages à
   l'adresse https://noktambule65.github.io/voie-libre-donnees/ (lue par Voie libre).
 - `programme/releve.py` (facultatif, pas lancé pour l'instant) : relevé des voies annoncées (flux SIRI ET Lite), pour

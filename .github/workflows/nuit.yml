@@ -1,24 +1,47 @@
 # Chaque nuit : prépare les horaires prévus SNCF (trains et cars TER, de la veille à J+2) et les publie sur la
 # branche « pages », servie par GitHub Pages et lue par Voie libre. Sans relevé des voies (facultatif).
+# Rattrapages : trois essais de plus dans la nuit ; chacun s'arrête aussitôt si la publication du jour est déjà faite.
+# En cas d'échec, un nouvel essai 5 minutes plus tard dans la même tâche.
 name: Horaires de la nuit
 on:
   schedule:
     - cron: "23 2 * * *"    # 3 h 23 en hiver, 4 h 23 en été (heure de Paris)
+    - cron: "23 3 * * *"    # rattrapages
+    - cron: "23 4 * * *"
+    - cron: "23 5 * * *"
   workflow_dispatch:
+    inputs:
+      forcer:
+        description: "Republier même si c'est déjà fait aujourd'hui"
+        type: boolean
+        default: true
 permissions:
   contents: write
   actions: write
 jobs:
   nuit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       VLD_ETAT: /tmp/etat
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      - name: Déjà publié aujourd'hui ?
+        id: deja
+        run: |
+          auj=$(TZ=Europe/Paris date +%F)
+          if [ "${{ inputs.forcer }}" != "true" ] && git fetch -q --depth=1 origin pages 2>/dev/null \
+             && git show FETCH_HEAD:etat.json 2>/dev/null | grep -q "\"publie\":\"$auj"; then
+            echo "fait=1" >> "$GITHUB_OUTPUT"; echo "Publication du $auj déjà faite : rien à refaire."
+          else
+            echo "Publication du $auj à faire."
+          fi
       - name: Préparation et publication
-        run: cd programme && python3 nuit.py
+        if: steps.deja.outputs.fait != '1'
+        run: |
+          cd programme
+          python3 nuit.py || { echo "Échec : nouvel essai dans 5 minutes"; sleep 300; python3 nuit.py; }
       - name: Journal
         if: always()
         run: cat "$VLD_ETAT/journal.txt" || true
