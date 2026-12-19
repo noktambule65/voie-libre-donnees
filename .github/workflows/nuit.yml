@@ -1,0 +1,31 @@
+# Chaque nuit : prépare les horaires prévus SNCF (trains et cars TER, de la veille à J+2) et les publie sur la
+# branche « pages », servie par GitHub Pages et lue par Voie libre. Sans relevé des voies (facultatif).
+name: Horaires de la nuit
+on:
+  schedule:
+    - cron: "23 2 * * *"    # 3 h 23 en hiver, 4 h 23 en été (heure de Paris)
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  nuit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VLD_ETAT: /tmp/etat
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparation et publication
+        run: cd programme && python3 nuit.py
+      - name: Journal
+        if: always()
+        run: cat "$VLD_ETAT/journal.txt" || true
+      # GitHub met en pause les tâches programmées d'un dépôt public sans activité depuis 60 jours : on la réactive
+      # chaque nuit (sans rien enregistrer dans le dépôt)
+      - name: Garder la tâche active
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/nuit.yml/enable" || true

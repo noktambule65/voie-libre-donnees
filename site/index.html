@@ -81,9 +81,11 @@ function remplirJours(sel){
 async function voirGare(u){
   $('gare').value=nom(u); $('sugg').innerHTML=''; $('resG').innerHTML='<p class="vide">Chargement…</p>';
   try{
-    const g=await json('g/'+u+'.json'), d=$('jourG').value, L=(g.passages||{})[d]||[];
-    const lignes=L.map(([h,num,term,s])=>`<tr><td class="h">${hh(h)}</td><td class="n">${esc(num)}</td><td>${s==='a'?'<span class="p">arrivée de </span>':''}${esc(nom(term))}</td><td>${voie((g.voies||{})[num])}</td></tr>`).join('');
-    $('resG').innerHTML=`<p class="etat">${L.length} passage${L.length>1?'s':''} prévu${L.length>1?'s':''} ; voies relevées sur ${g.jours} jour${g.jours>1?'s':''} depuis le ${esc(jourTxt(g.depuis))}.</p>`+
+    const g=await json('g/'+u+'.json'), d=$('jourG').value, L=(g.p||{})[d]||[], N=g.g||{};
+    const nm=x=>N[x]||nom(x);
+    // [arrivée, départ, numéro, origine, terminus, car TER] : arrivée vide à l'origine, départ vide au terminus
+    const lignes=L.map(([a,dep,num,o,t,c])=>`<tr><td class="h">${dep?hh(dep):hh(a)}</td><td class="n">${c?'Car ':''}${esc(num)}</td><td>${dep?esc(nm(t)):'<span class="p">arrivée de </span>'+esc(nm(o))}</td><td>${voie((g.voies||{})[num])}</td></tr>`).join('');
+    $('resG').innerHTML=`<p class="etat">${L.length} passage${L.length>1?'s':''} prévu${L.length>1?'s':''}${g.jours?` ; voies relevées sur ${g.jours} jour${g.jours>1?'s':''} depuis le ${esc(jourTxt(g.depuis))}`:''}.</p>`+
       (L.length?`<table><tr><th>Heure</th><th>Train</th><th>Vers / de</th><th>Voie relevée</th></tr>${lignes}</table>`:'<p class="vide">Aucun passage prévu ce jour-là.</p>');
     try{localStorage.setItem('vld-gare',u);}catch(e){}
   }catch(e){ $('resG').innerHTML='<p class="vide">Pas de données pour cette gare.</p>'; }
@@ -100,9 +102,10 @@ async function voirTrain(){
   const n=String(+$('train').value.trim()||''), d=$('jourT').value; if(!n){return;}
   $('resT').innerHTML='<p class="vide">Chargement…</p>';
   try{
-    const g=await json('t/'+d+'/'+(n.length>2?n.slice(0,-2):'0')+'.json'), T=g[n];
+    const g=await json('t/'+d+'/'+(n.length>2?n.slice(0,-2):'0')+'.json'), T=(g.n||{})[n], N=g.g||{};
     if(!T) throw 0;
-    $('resT').innerHTML=T.map(L=>`<table><tr><th>Gare</th><th>Arrivée</th><th>Départ</th></tr>${L.map(([u,a,dep],i)=>`<tr><td>${esc(nom(u))}</td><td class="h">${i?hh(a):''}</td><td class="h">${i<L.length-1?hh(dep):''}</td></tr>`).join('')}</table>`).join('');
+    const car=(g.c||[]).includes(n)?'<p class="etat">Car TER</p>':'';
+    $('resT').innerHTML=car+T.map(L=>`<table><tr><th>Gare</th><th>Arrivée</th><th>Départ</th></tr>${L.map(([u,a,dep],i)=>`<tr><td>${esc(N[u]||nom(u))}</td><td class="h">${i?hh(a):''}</td><td class="h">${i<L.length-1?hh(dep):''}</td></tr>`).join('')}</table>`).join('');
   }catch(e){ $('resT').innerHTML='<p class="vide">Train absent des horaires prévus ce jour-là.</p>'; }
 }
 $('voirT').addEventListener('click',voirTrain);
@@ -111,7 +114,7 @@ $('train').addEventListener('keydown',e=>{if(e.key==='Enter')voirTrain();});
   try{
     [ETAT,GARES]=await Promise.all([json('etat.json'),json('gares.json')]);
     const r=ETAT.dernier_releve||{};
-    $('etat').textContent=`Publié le ${quand(ETAT.publie)} · ${ETAT.jours_releves} jour${ETAT.jours_releves>1?'s':''} de relevés · dernier relevé le ${quand(r.heure)}`;
+    $('etat').textContent=`Publié le ${quand(ETAT.publie)} · ${ETAT.trains} trains et cars, ${ETAT.gares} gares et arrêts`+(ETAT.jours_releves?` · ${ETAT.jours_releves} jour${ETAT.jours_releves>1?'s':''} de relevés · dernier relevé le ${quand(r.heure)}`:'');
     remplirJours($('jourG')); remplirJours($('jourT'));
     let u='87671008'; try{u=localStorage.getItem('vld-gare')||u;}catch(e){}
     voirGare(u);

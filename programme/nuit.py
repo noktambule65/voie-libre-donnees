@@ -3,9 +3,14 @@
 
 1. Résume les relevés de voies des jours passés en statistiques par gare et par train
    (depuis le dernier changement de service, 2e dimanche de décembre).
-2. Lit les horaires prévus SNCF (GTFS, environ 5 Mo) et prépare, pour aujourd'hui et les 2 jours suivants :
-     t/<date>/<numéro sans ses 2 derniers chiffres>.json : arrêts de chaque train [code UIC, arrivée, départ]
-     g/<code UIC>.json : passages prévus dans la gare et voies relevées pour chaque train
+2. Lit les horaires prévus SNCF (GTFS, environ 5 Mo : trains et cars TER) et prépare, pour la veille (trains après
+   minuit, trains de nuit), aujourd'hui et les 2 jours suivants (format 2, lu par Voie libre) :
+     t/<date>/<numéro sans ses 2 derniers chiffres>.json :
+        {"v":2, "n":{numéro:[[ [code UIC, arrivée, départ], … ], …]}, "c":[numéros des cars TER],
+         "g":{code UIC: nom}, "r":[codes UIC des simples arrêts de car]}
+     g/<code UIC>.json : passages prévus dans la gare
+        {"v":2, "maj":date, "p":{date:[[arrivée, départ, numéro, origine, terminus, 1 si car TER sinon 0], …]},
+         "g":{code UIC: nom}} (arrivée vide à l'origine, départ vide au terminus ; heures au-delà de 24:00 après minuit)
      gares.json : nom de chaque gare
 3. Publie le tout (et la page de contrôle) en remplaçant la branche « pages » du dépôt.
 
@@ -38,16 +43,22 @@ def resumer(b, auj, essai=False):
 
 
 def horaires(dates):
-    """Arrêts prévus des trains pour chaque date : {date: {num: [[ [uic, arr, dep], … ], …]}} et noms des gares."""
+    """Arrêts prévus des trains et cars TER pour chaque date : {date: {num: [[ [uic, arr, dep], … ], …]}},
+    noms des gares, numéros des cars TER par date, et codes des simples arrêts de car (sans train)."""
     f = os.environ.get("VLD_GTFS_FICHIER")          # essai sans réseau
     z = zipfile.ZipFile(io.BytesIO(open(f, "rb").read() if f else telecharger(URL_GTFS)))
     lire = lambda n: csv.DictReader(io.TextIOWrapper(z.open(n), encoding="utf-8-sig"))
-    noms, noms_zone = {}, {}
+    noms, noms_zone, ferre, routier = {}, {}, set(), set()
     for r in lire("stops.txt"):
         u = uic(r["stop_id"])
         if not u: continue
-        (noms if r["stop_id"].startswith("StopPoint") else noms_zone).setdefault(u, r["stop_name"].strip())
+        sid = r["stop_id"]
+        (noms if sid.startswith("StopPoint") else noms_zone).setdefault(u, r["stop_name"].strip())
+        if sid.startswith("StopPoint"):   # « StopPoint:OCECar TER-… » : arrêt de car ; les autres familles : trains
+            (routier if sid.split("-")[0] == "StopPoint:OCECar TER" else ferre).add(u)
     for u, n in noms_zone.items(): noms.setdefault(u, n.title())
+    car_seul = routier - ferre
+    type_ligne = {r["route_id"]: (r.get("route_type") or "").strip() for r in lire("routes.txt")}
     cles = {d.strftime("%Y%m%d"): d.isoformat() for d in dates}
     services = defaultdict(set)                      # service_id → dates (AAAA-MM-JJ)
     if "calendar.txt" in z.namelist():
@@ -61,22 +72,26 @@ def horaires(dates):
         if k in cles:
             if r["exception_type"].strip() == "1": services[r["service_id"]].add(cles[k])
             else: services[r["service_id"]].discard(cles[k])
-    trajets = {}                                      # trip_id → (num, dates)
+    trajets = {}                                      # trip_id → (num, dates, car TER ?)
     for r in lire("trips.txt"):
         ds = services.get(r["service_id"])
-        if ds: trajets[r["trip_id"]] = (numero(r.get("trip_short_name") or r.get("trip_headsign")), ds)
+        if ds: trajets[r["trip_id"]] = (numero(r.get("trip_short_name") or r.get("trip_headsign")), ds,
+                                        type_ligne.get(r["route_id"]) == "3")
     arrets = defaultdict(list)                        # trip_id → [(ordre, uic, arr, dep)]
     for r in lire("stop_times.txt"):
         if r["trip_id"] in trajets:
             arrets[r["trip_id"]].append((int(r["stop_sequence"]), uic(r["stop_id"]), r["arrival_time"][:5], r["departure_time"][:5]))
     par_date = defaultdict(lambda: defaultdict(list))
-    for tid, (num, ds) in trajets.items():
+    cars = defaultdict(set)                           # date → numéros des cars TER
+    for tid, (num, ds, car) in trajets.items():
         L = [[u, a, d] for _, u, a, d in sorted(arrets.get(tid, []))]
         if not num or not L: continue
-        for d in ds: par_date[d][num].append(L)
+        for d in ds:
+            par_date[d][num].append(L)
+            if car: cars[d].add(num)
     for d in par_date:
         for num in par_date[d]: par_date[d][num].sort(key=lambda L: L[0][2])
-    return par_date, noms
+    return par_date, noms, cars, car_seul
 
 
 def ecrire(chemin, obj):
@@ -85,27 +100,33 @@ def ecrire(chemin, obj):
 
 
 def preparer(b, auj, site):
-    dates = [date.fromisoformat(auj) + timedelta(days=i) for i in range(JOURS_HORAIRES)]
-    par_date, noms = horaires(dates)
+    # la veille aussi : ses trains après minuit (heures au-delà de 24:00) et ses trains de nuit roulent aujourd'hui
+    dates = [date.fromisoformat(auj) + timedelta(days=i) for i in range(-1, JOURS_HORAIRES)]
+    par_date, noms, cars, car_seul = horaires(dates)
+    nom = lambda u: noms.get(u, u)
     shutil.rmtree(site, ignore_errors=True); os.makedirs(site)
     shutil.copy(os.path.join(RACINE, "site", "index.html"), site)
     open(os.path.join(site, ".nojekyll"), "w").close()
-    # arrêts des trains
+    # arrêts des trains et cars TER, avec les noms des gares du fichier (rien d'autre à télécharger pour les afficher)
     ntrains = 0
     for d, trains in par_date.items():
         groupes = defaultdict(dict)
         for num, L in trains.items(): groupes[cle_fichier(num)][num] = L; ntrains += 1
-        for k, g in groupes.items(): ecrire(os.path.join(site, "t", d, k + ".json"), g)
-    # passages prévus par gare (départ, ou arrivée au terminus)
+        for k, g in groupes.items():
+            us = sorted({a[0] for L in g.values() for arr in L for a in arr})
+            ecrire(os.path.join(site, "t", d, k + ".json"),
+                   {"v": 2, "n": g, "c": sorted(n for n in g if n in cars[d]),
+                    "g": {u: nom(u) for u in us}, "r": [u for u in us if u in car_seul]})
+    # passages prévus par gare : arrivée et départ à chaque arrêt (arrivée vide à l'origine, départ vide au terminus)
     passages = defaultdict(lambda: defaultdict(list))
     for d, trains in par_date.items():
         for num, L in trains.items():
+            car = 1 if num in cars[d] else 0
             for arr in L:
                 orig, term = arr[0][0], arr[-1][0]
                 for i, (u, a, dep) in enumerate(arr):
-                    fin = i == len(arr) - 1          # au terminus : heure d'arrivée et gare d'origine
-                    passages[u][d].append([a if fin else dep, num, orig if fin else term, "a" if fin else "d"])
-    # voies relevées depuis le début du service
+                    passages[u][d].append(["" if i == 0 else a, "" if i == len(arr) - 1 else dep, num, orig, term, car])
+    # voies relevées depuis le début du service (relevé facultatif : vide quand il ne tourne pas)
     service = debut_service(date.fromisoformat(auj)).isoformat()
     voies = defaultdict(lambda: defaultdict(dict))
     for u, num, v, n in b.execute("SELECT uic, num, voie, n FROM stats WHERE service = ?", (service,)):
@@ -113,9 +134,11 @@ def preparer(b, auj, site):
     njours = b.execute("SELECT COUNT(*) FROM jours_resumes WHERE jour >= ?", (service,)).fetchone()[0]
     gares_utiles = set(passages) | set(voies)
     for u in gares_utiles:
-        p = {d: sorted(L) for d, L in sorted(passages.get(u, {}).items())}
-        ecrire(os.path.join(site, "g", u + ".json"), {"maj": auj, "depuis": service, "jours": njours,
-                                                      "passages": p, "voies": voies.get(u, {})})
+        p = {d: sorted(L, key=lambda x: (x[1] or x[0], x[2])) for d, L in sorted(passages.get(u, {}).items())}
+        bouts = sorted({x[k] for L in p.values() for x in L for k in (3, 4)})
+        o = {"v": 2, "maj": auj, "p": p, "g": {x: nom(x) for x in bouts}}
+        if voies.get(u): o.update({"depuis": service, "jours": njours, "voies": voies[u]})
+        ecrire(os.path.join(site, "g", u + ".json"), o)
     ecrire(os.path.join(site, "gares.json"), {u: noms.get(u, u) for u in sorted(gares_utiles)})
     dernier = {}
     try:

@@ -1,5 +1,5 @@
 # Essai complet lancé à la main (développement) : un relevé des voies, puis la préparation de la nuit et la
-# publication sur la branche « pages ». Le fonctionnement normal tourne sur l'hébergement (alwaysdata).
+# publication sur la branche « pages ». Le fonctionnement normal : nuit.yml, chaque nuit.
 name: Essai du programme
 on:
   workflow_dispatch:
