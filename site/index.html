@@ -83,8 +83,8 @@ async function voirGare(u){
   try{
     const g=await json('g/'+u+'.json'), d=$('jourG').value, L=(g.p||{})[d]||[], N=g.g||{};
     const nm=x=>N[x]||nom(x);
-    // [arrivée, départ, numéro, origine, terminus, car TER] : arrivée vide à l'origine, départ vide au terminus
-    const lignes=L.map(([a,dep,num,o,t,c])=>`<tr><td class="h">${dep?hh(dep):hh(a)}</td><td class="n">${c?'Car ':''}${esc(num)}</td><td>${dep?esc(nm(t)):'<span class="p">arrivée de </span>'+esc(nm(o))}</td><td>${voie((g.voies||{})[num])}</td></tr>`).join('');
+    // [arrivée, départ, numéro, origine, terminus, type] : arrivée vide à l'origine, départ vide au terminus
+    const lignes=L.map(([a,dep,num,o,t,c])=>`<tr><td class="h">${dep?hh(dep):hh(a)}</td><td class="n">${c&&c!=='TER'?esc(c)+' ':''}${esc(num)}</td><td>${dep?esc(nm(t)):'<span class="p">arrivée de </span>'+esc(nm(o))}</td><td>${voie((g.voies||{})[num])}</td></tr>`).join('');
     $('resG').innerHTML=`<p class="etat">${L.length} passage${L.length>1?'s':''} prévu${L.length>1?'s':''}${g.jours?` ; voies relevées sur ${g.jours} jour${g.jours>1?'s':''} depuis le ${esc(jourTxt(g.depuis))}`:''}.</p>`+
       (L.length?`<table><tr><th>Heure</th><th>Train</th><th>Vers / de</th><th>Voie relevée</th></tr>${lignes}</table>`:'<p class="vide">Aucun passage prévu ce jour-là.</p>');
     try{localStorage.setItem('vld-gare',u);}catch(e){}

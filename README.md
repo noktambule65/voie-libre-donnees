@@ -19,10 +19,11 @@ Dates préparées : la veille (trains après minuit et trains de nuit), aujourd'
 format `HH:MM`, au-delà de 24:00 pour les passages après minuit.
 
 - `t/<date>/<numéro sans ses 2 derniers chiffres>.json` : `{"v":2, "n":{numéro:[[ [code UIC, arrivée, départ], … ], …]},
-  "c":[numéros des cars TER], "g":{code UIC: nom}, "r":[codes UIC des simples arrêts de car]}`
+  "c":[numéros des cars TER], "p":{numéro: type}, "g":{code UIC: nom}, "r":[codes UIC des simples arrêts de car]}`
   (exemple : le 872737 est dans `t/2026-12-19/8727.json`).
-- `g/<code UIC>.json` : `{"v":2, "maj":date, "p":{date:[[arrivée, départ, numéro, origine, terminus, car], …]},
-  "g":{code UIC: nom}}` (arrivée vide à l'origine, départ vide au terminus, car = 1 pour un car TER).
+- `g/<code UIC>.json` : `{"v":2, "maj":date, "p":{date:[[arrivée, départ, numéro, origine, terminus, type], …]},
+  "g":{code UIC: nom}}` (arrivée vide à l'origine, départ vide au terminus ; type : « TER », « Car TER »,
+  « TGV INOUI », « Intercités », « Intercités de nuit », « OUIGO »…).
 - `gares.json` : nom de chaque gare ; `etat.json` : date de publication ; `index.html` : page de contrôle.
 
 ## Autre hébergement (facultatif)

@@ -7,9 +7,10 @@
    minuit, trains de nuit), aujourd'hui et les 2 jours suivants (format 2, lu par Voie libre) :
      t/<date>/<numéro sans ses 2 derniers chiffres>.json :
         {"v":2, "n":{numéro:[[ [code UIC, arrivée, départ], … ], …]}, "c":[numéros des cars TER],
+         "p":{numéro: type (« TER », « Car TER », « TGV INOUI », « Intercités »…)},
          "g":{code UIC: nom}, "r":[codes UIC des simples arrêts de car]}
      g/<code UIC>.json : passages prévus dans la gare
-        {"v":2, "maj":date, "p":{date:[[arrivée, départ, numéro, origine, terminus, 1 si car TER sinon 0], …]},
+        {"v":2, "maj":date, "p":{date:[[arrivée, départ, numéro, origine, terminus, type], …]},
          "g":{code UIC: nom}} (arrivée vide à l'origine, départ vide au terminus ; heures au-delà de 24:00 après minuit)
      gares.json : nom de chaque gare
 3. Publie le tout (et la page de contrôle) en remplaçant la branche « pages » du dépôt.
@@ -40,6 +41,11 @@ def resumer(b, auj, essai=False):
     b.execute("DELETE FROM annule WHERE jour < ?", (limite,))
     b.commit()
     return jours
+
+
+# familles d'arrêts du GTFS SNCF (« StopPoint:OCE<famille>-<UIC> ») → nom affiché ; les autres sont gardées telles quelles
+PRODUITS = {"Train TER": "TER", "Car TER": "Car TER", "INTERCITES": "Intercités", "INTERCITES de nuit": "Intercités de nuit",
+            "TramTrain": "Tram-train"}
 
 
 def horaires(dates):
@@ -78,20 +84,25 @@ def horaires(dates):
         if ds: trajets[r["trip_id"]] = (numero(r.get("trip_short_name") or r.get("trip_headsign")), ds,
                                         type_ligne.get(r["route_id"]) == "3")
     arrets = defaultdict(list)                        # trip_id → [(ordre, uic, arr, dep)]
+    famille = {}                                      # trip_id → famille de ses arrêts (« Train TER », « TGV INOUI »…)
     for r in lire("stop_times.txt"):
         if r["trip_id"] in trajets:
             arrets[r["trip_id"]].append((int(r["stop_sequence"]), uic(r["stop_id"]), r["arrival_time"][:5], r["departure_time"][:5]))
+            famille.setdefault(r["trip_id"], r["stop_id"].split("-")[0].replace("StopPoint:OCE", ""))
     par_date = defaultdict(lambda: defaultdict(list))
     cars = defaultdict(set)                           # date → numéros des cars TER
+    produits = defaultdict(dict)                      # date → {numéro : « TER », « Car TER », « TGV INOUI »…}
     for tid, (num, ds, car) in trajets.items():
         L = [[u, a, d] for _, u, a, d in sorted(arrets.get(tid, []))]
         if not num or not L: continue
+        pr = "Car TER" if car else PRODUITS.get(famille.get(tid, ""), famille.get(tid, "") or "Train")
         for d in ds:
             par_date[d][num].append(L)
             if car: cars[d].add(num)
+            produits[d].setdefault(num, pr)
     for d in par_date:
         for num in par_date[d]: par_date[d][num].sort(key=lambda L: L[0][2])
-    return par_date, noms, cars, car_seul
+    return par_date, noms, cars, car_seul, produits
 
 
 def ecrire(chemin, obj):
@@ -102,7 +113,7 @@ def ecrire(chemin, obj):
 def preparer(b, auj, site):
     # la veille aussi : ses trains après minuit (heures au-delà de 24:00) et ses trains de nuit roulent aujourd'hui
     dates = [date.fromisoformat(auj) + timedelta(days=i) for i in range(-1, JOURS_HORAIRES)]
-    par_date, noms, cars, car_seul = horaires(dates)
+    par_date, noms, cars, car_seul, produits = horaires(dates)
     nom = lambda u: noms.get(u, u)
     shutil.rmtree(site, ignore_errors=True); os.makedirs(site)
     shutil.copy(os.path.join(RACINE, "site", "index.html"), site)
@@ -115,17 +126,17 @@ def preparer(b, auj, site):
         for k, g in groupes.items():
             us = sorted({a[0] for L in g.values() for arr in L for a in arr})
             ecrire(os.path.join(site, "t", d, k + ".json"),
-                   {"v": 2, "n": g, "c": sorted(n for n in g if n in cars[d]),
+                   {"v": 2, "n": g, "c": sorted(n for n in g if n in cars[d]), "p": {n: produits[d].get(n, "Train") for n in g},
                     "g": {u: nom(u) for u in us}, "r": [u for u in us if u in car_seul]})
     # passages prévus par gare : arrivée et départ à chaque arrêt (arrivée vide à l'origine, départ vide au terminus)
     passages = defaultdict(lambda: defaultdict(list))
     for d, trains in par_date.items():
         for num, L in trains.items():
-            car = 1 if num in cars[d] else 0
+            pr = produits[d].get(num, "Train")
             for arr in L:
                 orig, term = arr[0][0], arr[-1][0]
                 for i, (u, a, dep) in enumerate(arr):
-                    passages[u][d].append(["" if i == 0 else a, "" if i == len(arr) - 1 else dep, num, orig, term, car])
+                    passages[u][d].append(["" if i == 0 else a, "" if i == len(arr) - 1 else dep, num, orig, term, pr])
     # voies relevées depuis le début du service (relevé facultatif : vide quand il ne tourne pas)
     service = debut_service(date.fromisoformat(auj)).isoformat()
     voies = defaultdict(lambda: defaultdict(dict))
