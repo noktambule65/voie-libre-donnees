@@ -15,7 +15,7 @@ Données SNCF (horaires prévus GTFS, temps réel SIRI ET Lite), licence ODbL.
 
 ## Fichiers publiés (branche `pages`, format 2)
 
-Dates préparées : la veille (trains après minuit et trains de nuit), aujourd'hui et les 2 jours suivants. Heures au
+Dates préparées : la veille (trains après minuit et trains de nuit), aujourd'hui et les 7 jours suivants. Heures au
 format `HH:MM`, au-delà de 24:00 pour les passages après minuit.
 
 - `t/<date>/<numéro sans ses 2 derniers chiffres>.json` : `{"v":2, "n":{numéro:[[ [code UIC, arrivée, départ], … ], …]},

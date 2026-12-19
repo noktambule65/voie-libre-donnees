@@ -1,4 +1,4 @@
-# Chaque nuit : prépare les horaires prévus SNCF (trains et cars TER, de la veille à J+2) et les publie sur la
+# Chaque nuit : prépare les horaires prévus SNCF (trains et cars TER, de la veille à J+7) et les publie sur la
 # branche « pages », servie par GitHub Pages et lue par Voie libre. Sans relevé des voies (facultatif).
 # Rattrapages : trois essais de plus dans la nuit ; chacun s'arrête aussitôt si la publication du jour est déjà faite.
 # En cas d'échec, un nouvel essai 5 minutes plus tard dans la même tâche.

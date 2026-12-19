@@ -4,7 +4,7 @@
 1. Résume les relevés de voies des jours passés en statistiques par gare et par train
    (depuis le dernier changement de service, 2e dimanche de décembre).
 2. Lit les horaires prévus SNCF (GTFS, environ 5 Mo : trains et cars TER) et prépare, pour la veille (trains après
-   minuit, trains de nuit), aujourd'hui et les 2 jours suivants (format 2, lu par Voie libre) :
+   minuit, trains de nuit), aujourd'hui et les 7 jours suivants (format 2, lu par Voie libre) :
      t/<date>/<numéro sans ses 2 derniers chiffres>.json :
         {"v":2, "n":{numéro:[[ [code UIC, arrivée, départ], … ], …]}, "c":[numéros des cars TER],
          "p":{numéro: type (« TER », « Car TER », « TGV INOUI », « Intercités »…)},

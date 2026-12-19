@@ -13,7 +13,7 @@ PARIS = ZoneInfo("Europe/Paris")
 DEPOT = "noktambule65/voie-libre-donnees"
 URL_SIRI = "https://proxy.transport.data.gouv.fr/resource/sncf-siri-lite-estimated-timetable"
 URL_GTFS = "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip"
-JOURS_HORAIRES = 3        # aujourd'hui + 2 jours
+JOURS_HORAIRES = 8        # aujourd'hui + 7 jours (plus la veille)
 JOURS_BRUTS = 14          # relevés bruts gardés (le reste est résumé en statistiques)
 
 ICI = os.path.dirname(os.path.abspath(__file__))
