@@ -13,6 +13,7 @@
         {"v":2, "maj":date, "p":{date:[[arrivée, départ, numéro, origine, terminus, type], …]},
          "g":{code UIC: nom}} (arrivée vide à l'origine, départ vide au terminus ; heures au-delà de 24:00 après minuit)
      gares.json : nom de chaque gare
+     trafic.json : nombre moyen de trains et cars TER par jour à chaque gare
 3. Publie le tout (et la page de contrôle) en remplaçant la branche « pages » du dépôt.
 
 Options : --sans-publier (prépare seulement, dans le dossier d'état) ; --essai (résume aussi le jour même)
@@ -151,6 +152,11 @@ def preparer(b, auj, site):
         if voies.get(u): o.update({"depuis": service, "jours": njours, "voies": voies[u]})
         ecrire(os.path.join(site, "g", u + ".json"), o)
     ecrire(os.path.join(site, "gares.json"), {u: noms.get(u, u) for u in sorted(gares_utiles)})
+    # trafic de chaque gare : nombre moyen de trains et cars TER qui s'y arrêtent par jour (aujourd'hui et les jours
+    # suivants publiés, sans la veille) ; sert à l'appli pour mettre en tête les gares les plus desservies autour de toi
+    jours_t = sorted(par_date)[1:] or sorted(par_date)
+    ecrire(os.path.join(site, "trafic.json"), {"v": 1, "maj": auj, "t": {
+        u: round(sum(len(passages[u].get(d, [])) for d in jours_t) / len(jours_t)) for u in sorted(passages)}})
     dernier = {}
     try:
         with open(os.path.join(ETAT, "dernier_releve.json")) as f: dernier = json.load(f)
