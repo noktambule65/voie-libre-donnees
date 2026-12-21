@@ -46,6 +46,18 @@ jobs:
         run: |
           cd programme
           python3 nuit.py || { echo "Échec : nouvel essai dans 5 minutes"; sleep 300; python3 nuit.py; }
+      # Surveillance extérieure (Healthchecks.io) : signale que la publication du jour existe ; sans signal pendant
+      # 2 jours, Healthchecks.io prévient par courriel (utile si GitHub abandonne les lancements programmés).
+      # Accepte l'adresse web (https://hc-ping.com/…) ou la variante courriel (…@hc-ping.com) ; rien sans le secret.
+      - name: Signaler la publication à la surveillance
+        if: success()
+        env:
+          HC: ${{ secrets.HC_PING_URL }}
+        run: |
+          u=$(printf '%s' "$HC" | tr -d '[:space:]')
+          if [ -z "$u" ]; then echo "Pas de surveillance configurée."; exit 0; fi
+          case "$u" in *@hc-ping.com) u="https://hc-ping.com/${u%@hc-ping.com}";; esac
+          curl -fsS -m 15 --retry 3 -o /dev/null "$u" && echo "Surveillance prévenue." || echo "Surveillance injoignable (sans gravité)."
       - name: Journal
         if: always()
         run: cat "$VLD_ETAT/journal.txt" || true
