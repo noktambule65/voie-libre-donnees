@@ -81,14 +81,14 @@ function remplirJours(sel){
 async function voirGare(u){
   $('gare').value=nom(u); $('sugg').innerHTML=''; $('resG').innerHTML='<p class="vide">Chargement…</p>';
   try{
-    const g=await json('g/'+u+'.json'), d=$('jourG').value, L=(g.p||{})[d]||[], N=g.g||{};
+    const d=$('jourG').value, g=await json('g/'+d+'/'+u+'.json'), L=Array.isArray(g.p)?g.p:[], N=g.g||{};
     const nm=x=>N[x]||nom(x);
     // [arrivée, départ, numéro, origine, terminus, type] : arrivée vide à l'origine, départ vide au terminus
     const lignes=L.map(([a,dep,num,o,t,c])=>`<tr><td class="h">${dep?hh(dep):hh(a)}</td><td class="n">${c&&c!=='TER'?esc(c)+' ':''}${esc(num)}</td><td>${dep?esc(nm(t)):'<span class="p">arrivée de </span>'+esc(nm(o))}</td><td>${voie((g.voies||{})[num])}</td></tr>`).join('');
     $('resG').innerHTML=`<p class="etat">${L.length} passage${L.length>1?'s':''} prévu${L.length>1?'s':''}${g.jours?` ; voies relevées sur ${g.jours} jour${g.jours>1?'s':''} depuis le ${esc(jourTxt(g.depuis))}`:''}.</p>`+
       (L.length?`<table><tr><th>Heure</th><th>Train</th><th>Vers / de</th><th>Voie relevée</th></tr>${lignes}</table>`:'<p class="vide">Aucun passage prévu ce jour-là.</p>');
     try{localStorage.setItem('vld-gare',u);}catch(e){}
-  }catch(e){ $('resG').innerHTML='<p class="vide">Pas de données pour cette gare.</p>'; }
+  }catch(e){ $('resG').innerHTML='<p class="vide">Pas de données pour cette gare ce jour-là.</p>'; }
 }
 $('gare').addEventListener('input',()=>{
   const q=$('gare').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
