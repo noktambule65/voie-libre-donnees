@@ -27,7 +27,7 @@ SORTIE = os.environ.get("VLD_SORTIE", "mesures/transilien.md")
 
 auj = maintenant().date(); J = auj.isoformat()
 dates = [auj + timedelta(days=i) for i in range(-1, 8)]
-L = ["# Horaires Transilien (RER et Transilien) : mesure n° 3", "",
+L = ["# Horaires Transilien (RER et Transilien) : mesure n° 4", "",
      f"Mesuré le {maintenant():%Y-%m-%d %H:%M} (heure de Paris), sans rien publier. Jour étudié : {J}."]
 court = lambda v, n=70: (str(v) if len(str(v)) <= n else str(v)[:n] + "…")
 forme = lambda s: re.sub(r"[A-Z]", "A", re.sub(r"[a-z]", "a", re.sub(r"\d", "9", s or "")))
@@ -173,28 +173,40 @@ RX = re.compile(r"(?<!\d)(87\d{5,6})(?!\d)")
 coeur = lambda s: (re.findall(r"\d{4,7}", s or "") or [""])[-1]       # « IDFM:monomodalStopPlace:58566 » → « 58566 »
 
 
+# codes sous lesquels le direct (Train Nomade, d'après le flux SIRI Lite de la SNCF) donne ces gares
+DIRECT_CODES = {"87758722": "Robinson", "87758755": "Antony", "87758631": "Denfert-Rochereau", "87758201": "Boissy-Saint-Léger",
+                "87758375": "Torcy", "87758094": "Saint-Germain-en-Laye", "87758011": "La Grande Arche de la Défense",
+                "87758052": "Rueil-Malmaison RER", "87754994": "Marne-la-Vallée - Chessy", "87758896": "Saint-Rémy-lès-Chevreuse",
+                "87758839": "Le Guichet", "87001479": "Aéroport CDG 2 RER", "87271486": "Parc des Expositions",
+                "87271528": "Mitry - Claye", "87276006": "Creil", "87276246": "Goussainville", "87386573": "Poissy",
+                "87681007": "Corbeil-Essonnes", "87758029": "Nanterre-Préfecture RER", "87758797": "Massy - Palaiseau",
+                "87758607": "Châtelet les Halles", "87382655": "Cergy le Haut", "87271007": "Paris Nord"}
+ZONE = defaultdict(Counter)        # « z:<ZDLr> » (zone d'arrêt) ou « q:<ZDEr> » (quai) → (transporteur, code UIC) → lignes
+
+
 def p_trans():
     f = os.environ.get("VLD_TRANS_FICHIER")
     b = open(f, "rb").read() if f else telecharger(URL_TRANS)
-    txt = b.decode("utf-8-sig", "replace")
-    sep = max(";,\t|", key=lambda c: txt.split("\n", 1)[0].count(c))
-    rows = list(csv.reader(io.StringIO(txt), delimiter=sep))
-    L.append(f"{len(b) / 1e3:.0f} Ko, {len(rows) - 1} lignes, séparateur « {sep} ». Colonnes : " + " | ".join(rows[0]))
-    L.extend("- " + " | ".join(court(v, 34) for v in r) for r in rows[1:7])
-    cols = Counter()
-    for r in rows[1:]:
-        uics = [m.group(1) for v in r for m in [RX.search(v)] if m]
-        if not uics: continue
-        u = next((x for x in uics if len(x) == 8), uics[0])
-        for i, v in enumerate(r):
-            if RX.search(v) or not re.search(r"\d{4,}", v): continue
-            k = coeur(v)
-            if k: TRANS.setdefault(k, u); cols[rows[0][i] if i < len(rows[0]) else str(i)] += 1
-    L.append(f"Identifiants reliés à un code UIC : {len(TRANS)} (colonnes utilisées : " +
-             ", ".join(f"{k} × {v}" for k, v in cols.most_common(6)) + ").")
-    for w in ("Châtelet", "Nation", "Robinson", "Germain-en-Laye", "Gare du Nord", "Auber", "Rémy"):
-        ex = [r for r in rows[1:] if any(w.lower() in v.lower() for v in r)][:2]
-        L.extend(f"    - {w} : " + " | ".join(court(v, 30) for v in r) for r in ex)
+    try: txt = b.decode("utf-8-sig")
+    except UnicodeDecodeError: txt = b.decode("cp1252")
+    rows = list(csv.DictReader(io.StringIO(txt), delimiter=";"))
+    L.append(f"{len(b) / 1e3:.0f} Ko, {len(rows)} lignes. Transporteurs : " +
+             ", ".join(f"{k} × {v}" for k, v in Counter(r.get("Transporteur Nom", "") for r in rows).most_common()))
+    etat = Counter()
+    for r in rows:
+        tr = (r.get("Transporteur Nom") or "").strip(); u8 = (r.get("UIC8") or "").strip(); u7 = (r.get("UIC7") or "").strip()
+        if not re.fullmatch(r"87\d{6}", u8):
+            if re.fullmatch(r"87\d{5}", u7): u8 = "7:" + u7; etat["sans UIC8, avec UIC7"] += 1
+            else: etat["sans code UIC"] += 1; continue
+        for col, pre in (("__ZDLr_ID", "z:"), ("__ZDEr_ID", "q:")):
+            v = (r.get(col) or "").strip()
+            if v.isdigit(): ZONE[pre + v][(tr, u8)] += 1
+    L.append(f"Zones d'arrêt (ZDLr) avec un code : {sum(1 for k in ZONE if k[0] == 'z')} ; quais (ZDEr) : {sum(1 for k in ZONE if k[0] == 'q')}"
+             + (" ; lignes " + ", ".join(f"{k} × {v}" for k, v in etat.items()) if etat else "") + ".")
+
+
+# ---------- 6. lien vers les codes UIC ----------
+VERS, NOM, CONNUS = {}, {}, {}                  # arrêt → codes UIC (le principal d'abord) ; code → nom ; codes du site actuel
 
 
 def p_uic():
@@ -202,53 +214,40 @@ def p_uic():
         f = os.environ.get("VLD_GARES_FICHIER")
         CONNUS.update(json.loads(open(f, encoding="utf-8").read() if f else telecharger(SITE + "gares.json")))
     except Exception as e: L.append(f"(gares.json du site illisible : {e})")
-    CONNUS.update({k: v for k, v in TEMOINS.items() if k not in CONNUS})
-    prefixe = defaultdict(set)
-    for k in CONNUS: prefixe[k[:7]].add(k)
-
-    def cherche(sid):
-        for k in [coeur(sid)] + [coeur(c) for cs in OC.get(sid, {}).values() for c in cs]:
-            if k and k in TRANS: return TRANS[k], "table de transcodification"
-        for sy, cs in OC.get(sid, {}).items():
-            for c in cs:
-                m = RX.search(c)
-                if m: return m.group(1), "code « " + sy + " »"
-        m = RX.search(STOPS.get(sid, {}).get("stop_code", "") or "")
-        if m: return m.group(1), "stop_code"
-        u = uic(sid)
-        return (u, "identifiant") if u else ("", "")
     utilises = {sid for v in ARRETS.values() for _, sid, _, _ in v}
-    comment, longueurs, manque, completes = Counter(), Counter(), Counter(), Counter()
-    for sid in utilises:
-        code, sy, via, s = "", "", "arrêt", sid
-        for via in ("arrêt", "gare parente", "gare parente de la parente"):
-            code, sy = cherche(s)
-            if code: break
-            s = STOPS.get(s, {}).get("parent_station", "")
-            if not s: break
-        if not code: manque[sid] += 1; continue
-        longueurs[len(code)] += 1; comment[(via, sy)] += 1
-        if len(code) == 7:
-            c8 = prefixe.get(code)
-            if c8 and len(c8) == 1: code = next(iter(c8)); completes["complétés"] += 1
-            else: code = "7:" + code; completes["non complétés"] += 1
-        VERS[sid] = code
-        st = STOPS.get(sid, {}); p = STOPS.get(st.get("parent_station", ""), {})
-        NOM.setdefault(code, (p.get("stop_name") or st.get("stop_name") or code).strip())
-    L.append(f"Arrêts cités dans les horaires : {len(utilises)} ; reliés à un code UIC : {len(VERS)} ; sans code : {len(manque)}.")
-    L.append("Chemin suivi : " + ", ".join(f"{a} par {b} × {n}" for (a, b), n in comment.most_common(6)))
-    L.append("Longueur des codes trouvés : " + ", ".join(f"{k} chiffres × {v}" for k, v in sorted(longueurs.items())) +
-             (" ; codes à 7 chiffres : " + ", ".join(f"{k} {v}" for k, v in completes.items()) if completes else ""))
-    if manque:
-        L.append("Exemples d'arrêts sans code : " + ", ".join(f"`{s}` ({STOPS.get(s, {}).get('stop_name', '?')})" for s in list(manque)[:6]))
-    gares = set(VERS.values())
-    L.append(f"Gares distinctes : {len(gares)} ; déjà dans gares.json du site (fichier actuel) : {len(gares & set(CONNUS))}.")
-    L.extend(["", "Gares témoins (code utilisé par l'appli pour le direct) :", ""])
-    for k, n in TEMOINS.items():
-        voisins = sorted({f"{c} ({NOM.get(c, '')})" for c in gares if NOM.get(c, "") and
-                          re.sub(r"\W", "", n.split("-")[-1].lower())[:5] in re.sub(r"\W", "", NOM[c].lower())})[:4]
-        L.append(f"- {n} {k} : " + (f"présente, « {NOM[k]} »" if k in gares else "absente") +
-                 (" ; codes voisins par le nom : " + ", ".join(voisins) if voisins else ""))
+    comment, nb, ratp_seul, plusieurs, sans = Counter(), Counter(), [], [], []
+    for sid in sorted(utilises):
+        m1 = re.fullmatch(r"IDFM:monomodalStopPlace:(\d+)", sid); m2 = re.fullmatch(r"IDFM:(\d+)", sid)
+        cles = (["z:" + m1.group(1)] if m1 else []) + (["q:" + m2.group(1), "z:" + m2.group(1)] if m2 else []) + \
+               ["q:" + c for c in OC.get(sid, {}).get("netex_zder_quay", [])]
+        c, via = Counter(), ""
+        for k in cles:
+            if ZONE.get(k): c, via = ZONE[k], {"z": "zone d'arrêt", "q": "quai"}[k[0]] + (" (quai de la zone)" if k not in cles[:2] else ""); break
+        sncf = Counter({u: n for (tr, u), n in c.items() if tr == "SNCF"}); autres = Counter({u: n for (tr, u), n in c.items() if tr != "SNCF"})
+        nom = STOPS.get(sid, {}).get("stop_name", sid)
+        if sncf: codes = [u for u, _ in sncf.most_common()]; comment[(via, "SNCF")] += 1
+        elif autres: codes = [u for u, _ in autres.most_common()]; comment[(via, "autre transporteur")] += 1; ratp_seul.append(f"{nom} → {', '.join(codes)}")
+        else: sans.append(nom); continue
+        nb[min(len(codes), 3)] += 1
+        if len(codes) > 1: plusieurs.append(f"{nom} → " + ", ".join(f"{u} ({sncf.get(u) or autres.get(u)})" for u in codes))
+        VERS[sid] = codes
+        for u in codes: NOM.setdefault(u, nom.strip())
+    L.append(f"Arrêts cités dans les horaires : {len(utilises)} ; reliés : {len(VERS)} ; sans code : {len(sans)}" + (f" ({', '.join(sans[:8])})" if sans else "") + ".")
+    L.append("Chemin suivi : " + ", ".join(f"{a}, lignes {b} × {n}" for (a, b), n in comment.most_common()))
+    L.append("Nombre de codes par arrêt : " + ", ".join(f"{'3 ou plus' if k == 3 else k} × {v}" for k, v in sorted(nb.items())))
+    L.append(f"Arrêts à plusieurs codes ({len(plusieurs)}) : " + " ; ".join(plusieurs[:40]))
+    L.append(f"Arrêts reliés seulement par des lignes d'un autre transporteur que la SNCF ({len(ratp_seul)}) : " + " ; ".join(ratp_seul[:30]))
+    par_code = defaultdict(set)
+    for sid, codes in VERS.items(): par_code[codes[0]].add(STOPS.get(sid, {}).get("stop_name", sid))
+    doublons = {u: n for u, n in par_code.items() if len(n) > 1}
+    L.append(f"Codes principaux partagés par des arrêts de noms différents ({len(doublons)}) : " +
+             " ; ".join(f"{u} : {', '.join(sorted(n)[:5])}" for u, n in list(doublons.items())[:25]))
+    tous = {u for cs in VERS.values() for u in cs}
+    L.append(f"Codes distincts : {len(tous)} ; déjà dans gares.json du site actuel : {len(tous & set(CONNUS))}.")
+    ok = [k for k in DIRECT_CODES if k in tous]; ko = [f"{v} {k}" for k, v in DIRECT_CODES.items() if k not in tous]
+    L.append(f"Codes du direct retrouvés : {len(ok)} sur {len(DIRECT_CODES)}" + (f" ; absents : {', '.join(ko)}" if ko else "") + ".")
+    for k, v in DIRECT_CODES.items():
+        if k in tous: L.append(f"- {v} {k} → arrêt(s) : " + ", ".join(sorted({STOPS.get(s, {}).get('stop_name', s) + (' (principal)' if cs[0] == k else '') for s, cs in VERS.items() if k in cs})))
 
 
 # ---------- 6. passages par gare ----------
@@ -259,19 +258,20 @@ TRAJ = {}                                              # trip_id → [(uic, arr,
 def p_lignes():
     par_ligne, gares_ligne, bus = Counter(), defaultdict(set), Counter()
     for tid, t in TRIPS.items():
-        A = [(VERS[sid], a, d) for _, sid, a, d in ARRETS.get(tid, []) if sid in VERS]
-        if len(A) < 2: continue
-        TRAJ[tid] = A
         nl, ag, ty = ligne_de(t)
+        A = [(VERS[sid][0], a, d, VERS[sid]) for _, sid, a, d in ARRETS.get(tid, []) if sid in VERS]
+        if len(A) < 2: continue
+        TRAJ[tid] = [x[:3] for x in A]
+        if ag == "TER": continue
         lib = ("Car " if ty == "3" else "") + (f"RER {nl}" if ag == "RER" else "TER" if ag == "TER" else f"Ligne {nl}")
         n = numero(t["num"]) or t["hs"]
         for d in t["ds"]:
-            for i, (u, a, dep) in enumerate(A):
-                PASS[u][d].append(["" if i == 0 else a, "" if i == len(A) - 1 else dep, n, A[0][0], A[-1][0], lib])
+            for i, (u, a, dep, cs) in enumerate(A):
+                for c in cs: PASS[c][d].append(["" if i == 0 else a, "" if i == len(A) - 1 else dep, n, A[0][0], A[-1][0], lib])
         if J in t["ds"]:
             par_ligne[lib] += 1
-            for u, _, _ in A: gares_ligne[lib].add(u)
-    L.append(f"Trains du jour : {sum(par_ligne.values())}.")
+            for u, _, _, _ in A: gares_ligne[lib].add(u)
+    L.append(f"Trains du jour (TER du fichier Transilien exclus : ils sont déjà dans le fichier actuel) : {sum(par_ligne.values())}.")
     L.extend(f"- {k} : {v} trains, {len(gares_ligne[k])} gares" for k, v in par_ligne.most_common())
     for nl, temoins in (("RER A", ["Saint-Germain-en-Laye", "Cergy", "Poissy", "Boissy", "Chessy", "Vincennes", "Nation", "Auber", "Défense", "Nanterre"]),
                         ("RER B", ["Robinson", "Rémy", "Massy", "Denfert", "Luxembourg", "Châtelet", "Nord", "Aéroport", "Mitry", "Cité Universitaire"])):
@@ -303,9 +303,10 @@ def p_tailles():
     grp = defaultdict(dict); nonnum = Counter()
     for tid, t in TRIPS.items():
         if tid not in TRAJ: continue
+        if ligne_de(t)[1] == "TER": continue
         nums = [numero(x) for x in re.split(r"[-/ ]+", t["num"]) if x]
         for n in nums:
-            if not n.isdigit(): nonnum[forme(n)] += 1; continue
+            if not re.fullmatch(r"[0-9A-Z]{3,9}", n): nonnum[forme(n)] += 1; continue
             for d in t["ds"]: grp[(d, cle_fichier(n))].setdefault(n, []).append([[u, a, dd] for u, a, dd in TRAJ[tid]])
     tb = tz = 0
     for (d, k), g in grp.items():
@@ -426,8 +427,9 @@ for tid, t in TRIPS.items():
     if J not in t["ds"]: continue
     for _, sid, _, _ in ARRETS.get(tid, []):
         z_ = STOPS.get(sid, {}).get("parent_station") or sid
-        e = par_zone[(z_, sid)]; e[0] += 1; e[1].add(ligne_de(t)[0]); e[2].add(VERS.get(sid, ""))
-for (z_, sid), (n, lg, us) in sorted(par_zone.items()):
+        e = par_zone[(z_, sid)]; e[0] += 1; e[1].add(ligne_de(t)[0])
+for (z_, sid), (n, lg, _) in sorted(par_zone.items()):
+    us = VERS.get(sid, [])
     s = STOPS.get(sid, {})
     print("GARE\t" + json.dumps([z_, sid, s.get("stop_name", ""), s.get("stop_lat", ""), s.get("stop_lon", ""), n, sorted(lg),
-                                 sorted(x for x in us if x)], ensure_ascii=False))
+                                 us], ensure_ascii=False))
