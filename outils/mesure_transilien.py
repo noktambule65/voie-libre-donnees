@@ -1,179 +1,390 @@
 #!/usr/bin/env python3
-"""Mesure ponctuelle, sans rien publier : fichier des horaires Transilien de la SNCF (RER et Transilien).
-Répond aux questions posées avant de l'ajouter à Voie libre (dépôt séparé) :
- 1. combien de trains par gare, et quelle taille auraient les fichiers de gares (format actuel, 9 jours) ;
- 2. les RER A et B y sont-ils en entier ;
- 3. comment les gares sont codées (code UIC à 8 chiffres comme le reste ?) ;
- 4. quels trains sont aussi dans le fichier TER, Intercités et TGV (à ne pas compter deux fois) ;
- 5. sous quel numéro les trains y figurent, comparé au direct (Train Nomade, codes de mission KANE18…).
-Écrit mesures/transilien.md."""
-import csv, gzip, io, json, os, re, sys, time, urllib.request, zipfile
+"""Mesure ponctuelle n° 2, sans rien publier : fichier des horaires Transilien de la SNCF (RER et Transilien).
+La première mesure a montré que les arrêts n'y portent pas de code UIC à 8 chiffres dans leur identifiant
+(codes Île-de-France Mobilités). Celle-ci regarde la structure des fichiers, cherche le lien vers les codes UIC
+(object_codes_extension.txt, gare parente, stop_code), puis refait les comptes : trains par gare, taille des
+fichiers, RER A et B complets, trains en commun avec le fichier actuel, numéros comparés au direct (Train Nomade).
+Écrit mesures/transilien.md. Essai sans réseau : VLD_TR_FICHIER, VLD_GTFS_FICHIER, VLD_GARES_FICHIER, VLD_SANS_RESEAU=1."""
+import csv, gzip, io, json, os, re, sys, time, traceback, urllib.request, zipfile
 from collections import Counter, defaultdict
-from datetime import date, timedelta
+from datetime import timedelta
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "programme"))
-from commun import URL_GTFS, maintenant, numero, telecharger, uic
+from commun import URL_GTFS, cle_fichier, maintenant, numero, telecharger, uic
 
 URL_TR = "https://eu.ftp.opendatasoft.com/sncf/gtfs/transilien-gtfs.zip"
 TN = "https://api.trainnomade.fr/gare/"
-auj = maintenant().date()
+SITE = "https://noktambule65.github.io/voie-libre-donnees/"
+# gares témoins : codes UIC sous lesquels l'appli demande le direct de ces gares
+TEMOINS = {"87758607": "Châtelet-les-Halles", "87271007": "Paris-Nord", "87382655": "Cergy-le-Haut",
+           "87111849": "Marne-la-Vallée-Chessy", "87758797": "Massy-Palaiseau", "87758029": "Nanterre-Préfecture",
+           "87545244": "Juvisy", "87393009": "Versailles-Chantiers", "87001479": "Roissy-Aéroport-CDG 2-RER",
+           "87384008": "Paris-St-Lazare", "87686006": "Paris-Gare-de-Lyon", "87113001": "Paris-Est"}
+DIRECT = ["87758607", "87271007", "87382655", "87758797"]
+SANS_RESEAU = os.environ.get("VLD_SANS_RESEAU") == "1"
+SORTIE = os.environ.get("VLD_SORTIE", "mesures/transilien.md")
+
+auj = maintenant().date(); J = auj.isoformat()
 dates = [auj + timedelta(days=i) for i in range(-1, 8)]
-J = auj.isoformat()
-L = ["# Horaires Transilien (RER et Transilien) : mesure avant intégration", "",
-     f"Mesuré le {maintenant():%Y-%m-%d %H:%M} (heure de Paris), sans rien publier. Jour étudié : {J}.", ""]
-def sortie():
-    os.makedirs("mesures", exist_ok=True)
-    open("mesures/transilien.md", "w", encoding="utf-8").write("\n".join(L) + "\n"); print("\n".join(L))
+L = ["# Horaires Transilien (RER et Transilien) : mesure n° 2", "",
+     f"Mesuré le {maintenant():%Y-%m-%d %H:%M} (heure de Paris), sans rien publier. Jour étudié : {J}."]
+court = lambda v, n=70: (str(v) if len(str(v)) <= n else str(v)[:n] + "…")
+forme = lambda s: re.sub(r"[A-Z]", "A", re.sub(r"[a-z]", "a", re.sub(r"\d", "9", s or "")))
+hm = lambda s: f"{s // 3600:02d}:{s % 3600 // 60:02d}"
+sec = lambda h: int(h[:2]) * 3600 + int(h[3:5]) * 60 if re.match(r"\d\d:\d\d", h or "") else None
 
-t0 = time.time(); brut = telecharger(URL_TR)
-z = zipfile.ZipFile(io.BytesIO(brut))
-L += [f"- Fichier : {len(brut)/1e6:.1f} Mo, lu en {time.time()-t0:.0f} s ; contenu : " +
-      ", ".join(f"{i.filename} ({i.file_size/1e6:.1f} Mo)" for i in z.infolist()), ""]
-lire = lambda n: csv.DictReader(io.TextIOWrapper(z.open(n), encoding="utf-8-sig")) if n in z.namelist() else []
 
-# --- réseaux et lignes ---
-agences = {r.get("agency_id", ""): r.get("agency_name", "") for r in lire("agency.txt")}
-routes = {r["route_id"]: r for r in lire("routes.txt")}
-L += ["## Lignes", "", "Agences : " + ", ".join(f"{k or '—'} = {v}" for k, v in agences.items()), ""]
+def partie(titre, f):
+    L.extend(["", "## " + titre, ""]); t = time.time()
+    try: f()
+    except Exception as e:
+        L.append(f"**Erreur** : {e!r}"); L.extend("    " + x for x in traceback.format_exc().splitlines()[-6:])
+    L.append(f"_(durée : {time.time() - t:.0f} s)_")
 
-# --- calendrier ---
-cles = {d.strftime("%Y%m%d"): d.isoformat() for d in dates}
-services = defaultdict(set); bornes = []
-if "calendar.txt" in z.namelist():
-    jsem = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+def ecrire_sortie():
+    os.makedirs(os.path.dirname(SORTIE) or ".", exist_ok=True)
+    open(SORTIE, "w", encoding="utf-8").write("\n".join(L) + "\n")
+
+
+def ouvrir(var, url):
+    f = os.environ.get(var)
+    return zipfile.ZipFile(io.BytesIO(open(f, "rb").read() if f else telecharger(url)))
+
+
+z = ouvrir("VLD_TR_FICHIER", URL_TR)
+lire = lambda nom, zz=None: (csv.DictReader(io.TextIOWrapper((zz or z).open(nom), encoding="utf-8-sig"))
+                             if nom in (zz or z).namelist() else iter(()))
+
+
+def tete(nom, n=3):
+    rows = []
+    with z.open(nom) as f:
+        for k, row in enumerate(csv.reader(io.TextIOWrapper(f, encoding="utf-8-sig"))):
+            rows.append(row)
+            if k >= n: break
+    return rows
+
+
+# ---------- 1. structure des fichiers ----------
+def p_structure():
+    for i in z.infolist():
+        rows = tete(i.filename, 3)
+        L.append(f"**{i.filename}** ({i.file_size / 1e6:.1f} Mo) — colonnes : " + (", ".join(rows[0]) if rows else "(vide)"))
+        L.extend("- " + " | ".join(court(v, 38) for v in r) for r in rows[1:])
+        L.append("")
+
+
+# ---------- 2. codes complémentaires (object_codes_extension.txt) ----------
+OC = defaultdict(lambda: defaultdict(list))           # identifiant → système → codes
+
+
+def p_codes():
+    nom = "object_codes_extension.txt"
+    if nom not in z.namelist(): L.append("Pas de fichier object_codes_extension.txt."); return
+    rows = csv.reader(io.TextIOWrapper(z.open(nom), encoding="utf-8-sig"))
+    h = next(rows); ix = {c.strip(): i for i, c in enumerate(h)}
+    it, ii, isy, ic = (ix.get("object_type", 0), ix.get("object_id", 1), ix.get("object_system", 2), ix.get("object_code", 3))
+    cnt, ex = Counter(), defaultdict(list)
+    for r in rows:
+        if len(r) <= max(it, ii, isy, ic): continue
+        k = (r[it], r[isy]); cnt[k] += 1
+        if len(ex[k]) < 3: ex[k].append(f"`{court(r[ii], 45)}` → `{court(r[ic], 40)}`")
+        OC[r[ii]][r[isy]].append(r[ic])
+    L.extend(["| Objet | Système | Nombre | Exemples |", "|---|---|---|---|"])
+    L.extend(f"| {a} | {b} | {n} | {' ; '.join(ex[(a, b)])} |" for (a, b), n in cnt.most_common(30))
+
+
+# ---------- 3. arrêts ----------
+STOPS = {}
+
+
+def p_stops():
+    for r in lire("stops.txt"): STOPS[r["stop_id"]] = r
+    lt = Counter(r.get("location_type", "") for r in STOPS.values())
+    L.append("Arrêts par type (location_type) : " + ", ".join(f"`{k or 'vide'}` × {v}" for k, v in sorted(lt.items())))
+    vus = Counter()
+    for r in STOPS.values():
+        t = r.get("location_type", "")
+        if vus[t] >= 2: continue
+        vus[t] += 1
+        L.append(f"- type `{t or 'vide'}` : " + " · ".join(f"{k}=`{court(v, 45)}`" for k, v in r.items() if v))
+        for sy, cs in OC.get(r["stop_id"], {}).items():
+            L.append(f"    - code « {sy} » : " + ", ".join(f"`{court(c, 40)}`" for c in cs[:3]))
+    sc = Counter(forme(r.get("stop_code", "")) for r in STOPS.values())
+    L.append("Formes du champ stop_code : " + ", ".join(f"`{k or 'vide'}` × {v}" for k, v in sc.most_common(6)))
+
+
+# ---------- 4. horaires ----------
+AG, ROUTES, SERV, TRIPS, ARRETS = {}, {}, defaultdict(set), {}, defaultdict(list)
+
+
+def ligne_de(t):
+    rt = ROUTES.get(t["rid"], {})
+    return (rt.get("route_short_name") or rt.get("route_long_name") or t["rid"]).strip(), AG.get(rt.get("agency_id", ""), rt.get("agency_id", "")), rt.get("route_type", "")
+
+
+def p_horaires():
+    AG.update({r.get("agency_id", ""): r.get("agency_name", "") for r in lire("agency.txt")})
+    ROUTES.update({r["route_id"]: r for r in lire("routes.txt")})
+    cles = {d.strftime("%Y%m%d"): d.isoformat() for d in dates}
+    bornes, jsem = [], ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
     for r in lire("calendar.txt"):
         bornes += [r["start_date"], r["end_date"]]
         for d in dates:
             k = d.strftime("%Y%m%d")
-            if r["start_date"] <= k <= r["end_date"] and r.get(jsem[d.weekday()]) == "1": services[r["service_id"]].add(d.isoformat())
-for r in lire("calendar_dates.txt"):
-    k = r["date"].strip(); bornes.append(k)
-    if k in cles:
-        if r["exception_type"].strip() == "1": services[r["service_id"]].add(cles[k])
-        else: services[r["service_id"]].discard(cles[k])
-if bornes: L += [f"Période couverte par le fichier : du {min(bornes)} au {max(bornes)}.", ""]
+            if r["start_date"] <= k <= r["end_date"] and r.get(jsem[d.weekday()]) == "1": SERV[r["service_id"]].add(d.isoformat())
+    for r in lire("calendar_dates.txt"):
+        k = r["date"].strip(); bornes.append(k)
+        if k in cles:
+            if r["exception_type"].strip() == "1": SERV[r["service_id"]].add(cles[k])
+            else: SERV[r["service_id"]].discard(cles[k])
+    for r in lire("trips.txt"):
+        ds = SERV.get(r["service_id"])
+        if ds: TRIPS[r["trip_id"]] = {"num": (r.get("trip_short_name") or "").strip(), "hs": (r.get("trip_headsign") or "").strip(),
+                                      "rid": r["route_id"], "ds": set(ds)}
+    for r in lire("stop_times.txt"):
+        if r["trip_id"] in TRIPS:
+            ARRETS[r["trip_id"]].append((int(r["stop_sequence"]), r["stop_id"], r["arrival_time"][:5], r["departure_time"][:5]))
+    for v in ARRETS.values(): v.sort()
+    L.append(f"Période du fichier : {min(bornes)} → {max(bornes)} ; trajets roulant entre le {dates[0]} et le {dates[-1]} : "
+             f"{len(TRIPS)} ; lignes d'horaires de ces trajets : {sum(len(v) for v in ARRETS.values())}.")
+    utilises = Counter(sid for v in ARRETS.values() for _, sid, _, _ in v)
+    fam = Counter((re.sub(r"\d+", "9", sid), STOPS.get(sid, {}).get("location_type", "?")) for sid in utilises)
+    L.append("Arrêts cités dans les horaires (forme de l'identifiant, type) : " +
+             ", ".join(f"`{a}` type `{b or 'vide'}` × {n}" for (a, b), n in fam.most_common(6)))
+    for sid in list(utilises)[:3]:
+        s = STOPS.get(sid, {}); p = s.get("parent_station", "")
+        L.append(f"- `{sid}` : {s.get('stop_name', '?')} ; gare parente `{p}` ({STOPS.get(p, {}).get('stop_name', '')})")
+    fn, fh = defaultdict(Counter), defaultdict(Counter)
+    for t in TRIPS.values():
+        nl, ag, ty = ligne_de(t); k = f"{nl} · {ag} · type {ty}"
+        fn[k][forme(t["num"])] += 1; fh[k][forme(t["hs"])] += 1
+    L.extend(["", "| Ligne | Formes des numéros (trip_short_name) | Formes des destinations (trip_headsign) |", "|---|---|---|"])
+    for k in sorted(fn):
+        L.append(f"| {k} | " + ", ".join(f"`{a or 'vide'}` × {b}" for a, b in fn[k].most_common(3)) + " | " +
+                 ", ".join(f"`{a or 'vide'}` × {b}" for a, b in fh[k].most_common(3)) + " |")
 
-# --- trajets ---
-trajets = {}
-exemples = []
-for r in lire("trips.txt"):
-    ds = services.get(r["service_id"])
-    if not ds: continue
-    trajets[r["trip_id"]] = (r.get("trip_short_name", "").strip(), r.get("trip_headsign", "").strip(), r["route_id"], ds)
-    if len(exemples) < 12: exemples.append(r)
-arrets = defaultdict(list)
-codes = Counter(); ex_codes = []; sans_uic = Counter()
-for r in lire("stop_times.txt"):
-    tid = r["trip_id"]
-    if tid not in trajets: continue
-    sid = r["stop_id"]; u = uic(sid)
-    if not u:
-        sans_uic[sid] += 1; continue
-    arrets[tid].append((int(r["stop_sequence"]), u, r["arrival_time"][:5], r["departure_time"][:5]))
-noms = {}
-for r in lire("stops.txt"):
-    u = uic(r["stop_id"]); f = re.sub(r"\d{6,}.*$", "…", r["stop_id"])
-    codes[f] += 1
-    if len(ex_codes) < 6: ex_codes.append(r["stop_id"])
-    if u: noms.setdefault(u, r["stop_name"].strip())
-L += ["## 3. Codes des gares", "",
-      "Familles d'identifiants : " + ", ".join(f"`{k}` × {v}" for k, v in codes.most_common(8)),
-      "Exemples : " + ", ".join(f"`{x}`" for x in ex_codes),
-      f"Arrêts sans code UIC à 8 chiffres dans les horaires : {sum(sans_uic.values())} passages" +
-      (" (ex. " + ", ".join(f"`{k}`" for k, _ in sans_uic.most_common(4)) + ")" if sans_uic else ""), ""]
 
-# --- lignes : trajets du jour ---
-par_ligne = Counter(); gares_ligne = defaultdict(set)
-for tid, (num, hs, rid, ds) in trajets.items():
-    if J in ds:
-        rt = routes.get(rid, {}); nom = (rt.get("route_short_name") or rt.get("route_long_name") or rid).strip()
-        cle = f"{nom} ({agences.get(rt.get('agency_id',''), rt.get('agency_id',''))}, type {rt.get('route_type','')})"
-        par_ligne[cle] += 1
-        for _, u, _, _ in arrets.get(tid, []): gares_ligne[cle].add(u)
-L += ["Trains du jour par ligne :", ""] + [f"- {k} : {v} trains, {len(gares_ligne[k])} gares" for k, v in par_ligne.most_common()] + [""]
+# ---------- 5. lien vers les codes UIC ----------
+VERS, NOM, CONNUS = {}, {}, {}
+RX = re.compile(r"(?<!\d)(87\d{5,6})(?!\d)")
 
-# --- 2. RER A et B ---
-def gares_de(motif):
-    s = set()
-    for k in gares_ligne:
-        if re.match(motif, k): s |= gares_ligne[k]
-    return s
-for nom_l, motif, temoins in (("RER A", r"^(RER )?A \(", ["Saint-Germain", "Cergy", "Poissy", "Boissy", "Marne-la-Vall", "Vincennes", "Nation", "Châtelet", "Défense", "Nanterre"]),
-                              ("RER B", r"^(RER )?B \(", ["Robinson", "Saint-Rémy", "Massy", "Denfert", "Luxembourg", "Châtelet", "Gare du Nord", "Aéroport", "Mitry"])):
-    g = gares_de(motif); ns = sorted(noms.get(u, u) for u in g)
-    trouves = [t for t in temoins if any(t.lower() in n.lower() for n in ns)]
-    L += [f"## 2. {nom_l}", "", f"{len(g)} gares desservies dans le fichier ; gares témoins trouvées : {', '.join(trouves) or 'aucune'} ; "
-          f"absentes : {', '.join(t for t in temoins if t not in trouves) or 'aucune'}.", ""]
 
-# --- 1. trains par gare et taille des fichiers (format actuel : une gare, 9 jours) ---
-passages = defaultdict(lambda: defaultdict(list))
-for tid, (num, hs, rid, ds) in trajets.items():
-    A = sorted(arrets.get(tid, []))
-    if not A: continue
-    rt = routes.get(rid, {}); ty = (rt.get("route_short_name") or "Transilien").strip()
-    n = numero(num) or hs
-    for d in ds:
-        for i, (_, u, a, dep) in enumerate(A):
-            passages[u][d].append(["" if i == 0 else a, "" if i == len(A) - 1 else dep, n, A[0][1], A[-1][1], ty])
-jour = sorted(((len(p.get(J, [])), u) for u, p in passages.items()), reverse=True)
-L += ["## 1. Trains par gare et taille des fichiers", "",
-      f"{len(passages)} gares avec des trains ; passages du jour dans toutes les gares : {sum(n for n, _ in jour)}.", "",
-      "| Gare | Code | Trains du jour | Fichier 9 jours, brut | compressé |", "|---|---|---|---|---|"]
-for n, u in jour[:15]:
-    p = {d: sorted(v, key=lambda x: (x[1] or x[0], x[2])) for d, v in sorted(passages[u].items())}
-    bouts = sorted({x[k] for v in p.values() for x in v for k in (3, 4)})
-    o = json.dumps({"v": 2, "maj": J, "p": p, "g": {b: noms.get(b, b) for b in bouts}}, ensure_ascii=False, separators=(",", ":")).encode()
-    L.append(f"| {noms.get(u, u)} | {u} | {n} | {len(o)/1e3:.0f} Ko | {len(gzip.compress(o, 9))/1e3:.1f} Ko |")
-L.append("")
-
-# --- 4. trains aussi dans le fichier TER, Intercités, TGV ---
-try:
-    zp = zipfile.ZipFile(io.BytesIO(telecharger(URL_GTFS)))
-    lp = lambda n: csv.DictReader(io.TextIOWrapper(zp.open(n), encoding="utf-8-sig"))
-    sp = defaultdict(set)
-    for r in lp("calendar_dates.txt"):
-        if r["date"].strip() == auj.strftime("%Y%m%d") and r["exception_type"].strip() == "1": sp[r["service_id"]].add(J)
-    nums_p = {numero(r.get("trip_short_name", "")) for r in lp("trips.txt") if J in sp.get(r["service_id"], set())}
-    nums_t = {numero(v[0]) for v in trajets.values() if J in v[3] and v[0]}
-    commun_ = sorted(nums_p & nums_t)
-    lig = Counter()
-    for tid, (num, hs, rid, ds) in trajets.items():
-        if J in ds and numero(num) in nums_p:
-            rt = routes.get(rid, {}); lig[(rt.get("route_short_name") or rid)] += 1
-    gares_p = set()
-    for r in lp("stop_times.txt"):
-        u = uic(r["stop_id"])
-        if u: gares_p.add(u)
-    gc = set(passages) & gares_p
-    L += ["## 4. Trains et gares en commun avec le fichier actuel (TER, Intercités, TGV)", "",
-          f"Trains du jour dans les deux fichiers : {len(commun_)} sur {len(nums_t)} du fichier Transilien" +
-          (" ; lignes concernées : " + ", ".join(f"{k} × {v}" for k, v in lig.most_common(8)) if lig else "") +
-          (f" ; exemples : {', '.join(commun_[:10])}" if commun_ else "") + ".",
-          f"Gares présentes dans les deux : {len(gc)} (ex. {', '.join(sorted(noms.get(u, u) for u in gc)[:8])}).", ""]
-except Exception as e:
-    L += ["## 4. Trains en commun", "", f"Comparaison impossible : {e}", ""]
-
-# --- 5. numéros des trains et direct ---
-L += ["## 5. Numéros des trains et direct", "", "Exemples de trajets du fichier (numéro, destination affichée, ligne) :", ""]
-for r in exemples:
-    rt = routes.get(r["route_id"], {})
-    L.append(f"- numéro `{r.get('trip_short_name','')}` · destination `{r.get('trip_headsign','')}` · ligne `{rt.get('route_short_name','')}`")
-L.append("")
-for cible in ("Châtelet", "Paris Nord"):
-    us = [u for u in passages if cible.lower() in noms.get(u, "").lower()]
-    if not us: L += [f"{cible} : gare introuvable dans le fichier.", ""]; continue
-    u = max(us, key=lambda x: len(passages[x].get(J, [])))
+def p_uic():
     try:
-        req = urllib.request.Request(TN + u + ".json", headers={"User-Agent": "voie-libre-donnees mesure", "Accept-Encoding": "gzip"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            b = r.read(); b = gzip.decompress(b) if r.headers.get("Content-Encoding") == "gzip" else b
-        o = json.loads(b); P = o.get("passages", [])
-        nums = {numero(x[2]) for x in passages[u].get(J, [])}; mis = {x for x in nums}
-        hs = {v[1] for v in trajets.values() if J in v[3]}
-        par_num = sum(1 for x in P if numero(str(x.get("n", ""))) in nums)
-        par_hs = sum(1 for x in P if str(x.get("n", "")) in hs)
-        L += [f"{noms.get(u, u)} ({u}) : {len(P)} trains dans le direct ; reconnus par leur numéro : {par_num} ; "
-              f"par leur code de mission : {par_hs}. Exemples du direct : " +
-              ", ".join(f"`{x.get('n')}` ({x.get('pr','')})" for x in P[:8]) + ".", ""]
-    except Exception as e:
-        L += [f"{cible} : direct illisible ({e}).", ""]
-sortie()
+        f = os.environ.get("VLD_GARES_FICHIER")
+        CONNUS.update(json.loads(open(f, encoding="utf-8").read() if f else telecharger(SITE + "gares.json")))
+    except Exception as e: L.append(f"(gares.json du site illisible : {e})")
+    CONNUS.update({k: v for k, v in TEMOINS.items() if k not in CONNUS})
+    prefixe = defaultdict(set)
+    for k in CONNUS: prefixe[k[:7]].add(k)
+
+    def cherche(sid):
+        for sy, cs in OC.get(sid, {}).items():
+            for c in cs:
+                m = RX.search(c)
+                if m: return m.group(1), "code « " + sy + " »"
+        m = RX.search(STOPS.get(sid, {}).get("stop_code", "") or "")
+        if m: return m.group(1), "stop_code"
+        u = uic(sid)
+        return (u, "identifiant") if u else ("", "")
+    utilises = {sid for v in ARRETS.values() for _, sid, _, _ in v}
+    comment, longueurs, manque, completes = Counter(), Counter(), Counter(), Counter()
+    for sid in utilises:
+        code, sy, via, s = "", "", "arrêt", sid
+        for via in ("arrêt", "gare parente", "gare parente de la parente"):
+            code, sy = cherche(s)
+            if code: break
+            s = STOPS.get(s, {}).get("parent_station", "")
+            if not s: break
+        if not code: manque[sid] += 1; continue
+        longueurs[len(code)] += 1; comment[(via, sy)] += 1
+        if len(code) == 7:
+            c8 = prefixe.get(code)
+            if c8 and len(c8) == 1: code = next(iter(c8)); completes["complétés"] += 1
+            else: code = "7:" + code; completes["non complétés"] += 1
+        VERS[sid] = code
+        st = STOPS.get(sid, {}); p = STOPS.get(st.get("parent_station", ""), {})
+        NOM.setdefault(code, (p.get("stop_name") or st.get("stop_name") or code).strip())
+    L.append(f"Arrêts cités dans les horaires : {len(utilises)} ; reliés à un code UIC : {len(VERS)} ; sans code : {len(manque)}.")
+    L.append("Chemin suivi : " + ", ".join(f"{a} par {b} × {n}" for (a, b), n in comment.most_common(6)))
+    L.append("Longueur des codes trouvés : " + ", ".join(f"{k} chiffres × {v}" for k, v in sorted(longueurs.items())) +
+             (" ; codes à 7 chiffres : " + ", ".join(f"{k} {v}" for k, v in completes.items()) if completes else ""))
+    if manque:
+        L.append("Exemples d'arrêts sans code : " + ", ".join(f"`{s}` ({STOPS.get(s, {}).get('stop_name', '?')})" for s in list(manque)[:6]))
+    gares = set(VERS.values())
+    L.append(f"Gares distinctes : {len(gares)} ; déjà dans gares.json du site (fichier actuel) : {len(gares & set(CONNUS))}.")
+    L.extend(["", "Gares témoins (code utilisé par l'appli pour le direct) :", ""])
+    for k, n in TEMOINS.items():
+        voisins = sorted({f"{c} ({NOM.get(c, '')})" for c in gares if NOM.get(c, "") and
+                          re.sub(r"\W", "", n.split("-")[-1].lower())[:5] in re.sub(r"\W", "", NOM[c].lower())})[:4]
+        L.append(f"- {n} {k} : " + (f"présente, « {NOM[k]} »" if k in gares else "absente") +
+                 (" ; codes voisins par le nom : " + ", ".join(voisins) if voisins else ""))
+
+
+# ---------- 6. passages par gare ----------
+PASS = defaultdict(lambda: defaultdict(list))
+TRAJ = {}                                              # trip_id → [(uic, arr, dep)] (arrêts reliés à un code)
+
+
+def p_lignes():
+    par_ligne, gares_ligne, bus = Counter(), defaultdict(set), Counter()
+    for tid, t in TRIPS.items():
+        A = [(VERS[sid], a, d) for _, sid, a, d in ARRETS.get(tid, []) if sid in VERS]
+        if len(A) < 2: continue
+        TRAJ[tid] = A
+        nl, ag, ty = ligne_de(t)
+        lib = ("Car " if ty == "3" else "") + (f"RER {nl}" if ag == "RER" else "TER" if ag == "TER" else f"Ligne {nl}")
+        n = numero(t["num"]) or t["hs"]
+        for d in t["ds"]:
+            for i, (u, a, dep) in enumerate(A):
+                PASS[u][d].append(["" if i == 0 else a, "" if i == len(A) - 1 else dep, n, A[0][0], A[-1][0], lib])
+        if J in t["ds"]:
+            par_ligne[lib] += 1
+            for u, _, _ in A: gares_ligne[lib].add(u)
+    L.append(f"Trains du jour : {sum(par_ligne.values())}.")
+    L.extend(f"- {k} : {v} trains, {len(gares_ligne[k])} gares" for k, v in par_ligne.most_common())
+    for nl, temoins in (("RER A", ["Saint-Germain-en-Laye", "Cergy", "Poissy", "Boissy", "Chessy", "Vincennes", "Nation", "Auber", "Défense", "Nanterre"]),
+                        ("RER B", ["Robinson", "Rémy", "Massy", "Denfert", "Luxembourg", "Châtelet", "Nord", "Aéroport", "Mitry", "Cité Universitaire"])):
+        g = gares_ligne.get(nl, set())
+        par_gare = Counter()
+        for tid, t in TRIPS.items():
+            if J in t["ds"] and tid in TRAJ:
+                nl2, ag, ty = ligne_de(t)
+                if ag == "RER" and f"RER {nl2}" == nl and ty != "3":
+                    for u, _, _ in TRAJ[tid]: par_gare[u] += 1
+        L.extend(["", f"**{nl}** : {len(g)} gares. Trains du jour par gare : " +
+                  ", ".join(f"{NOM.get(u, u)} {n}" for u, n in sorted(par_gare.items(), key=lambda x: NOM.get(x[0], x[0])))])
+        L.append("Gares témoins : " + ", ".join(f"{w} " + ("✓" if any(w.lower() in NOM.get(u, "").lower() for u in g) else "✗") for w in temoins))
+
+
+def p_tailles():
+    jour = sorted(((len(p.get(J, [])), u) for u, p in PASS.items()), reverse=True)
+    L.append(f"{len(PASS)} gares avec des trains ; passages du jour dans toutes les gares : {sum(n for n, _ in jour)}.")
+    L.extend(["", "| Gare | Code | Trains du jour | Fichier 9 jours, brut | compressé |", "|---|---|---|---|---|"])
+    total_b, total_z, tailles = 0, 0, {}
+    for n, u in jour:
+        p = {d: sorted(v, key=lambda x: (x[1] or x[0], x[2])) for d, v in sorted(PASS[u].items())}
+        bouts = sorted({x[k] for v in p.values() for x in v for k in (3, 4)})
+        o = json.dumps({"v": 2, "maj": J, "p": p, "g": {b: NOM.get(b, b) for b in bouts}}, ensure_ascii=False, separators=(",", ":")).encode()
+        zb = len(gzip.compress(o, 6)); total_b += len(o); total_z += zb; tailles[u] = zb
+        if len(tailles) <= 15: L.append(f"| {NOM.get(u, u)} | {u} | {n} | {len(o) / 1e3:.0f} Ko | {zb / 1e3:.1f} Ko |")
+    L.append(f"\nTous les fichiers de gares : {len(jour)} fichiers, {total_b / 1e6:.1f} Mo bruts, {total_z / 1e6:.1f} Mo compressés.")
+    # fichiers des trains (toucher un train : gares desservies), groupés comme le fichier actuel
+    grp = defaultdict(dict); nonnum = Counter()
+    for tid, t in TRIPS.items():
+        if tid not in TRAJ: continue
+        nums = [numero(x) for x in re.split(r"[-/ ]+", t["num"]) if x]
+        for n in nums:
+            if not n.isdigit(): nonnum[forme(n)] += 1; continue
+            for d in t["ds"]: grp[(d, cle_fichier(n))].setdefault(n, []).append([[u, a, dd] for u, a, dd in TRAJ[tid]])
+    tb = tz = 0
+    for (d, k), g in grp.items():
+        us = sorted({a[0] for Ls in g.values() for arr in Ls for a in arr})
+        o = json.dumps({"v": 2, "n": g, "g": {u: NOM.get(u, u) for u in us}}, ensure_ascii=False, separators=(",", ":")).encode()
+        tb += len(o); tz += len(gzip.compress(o, 6))
+    L.append(f"Fichiers des trains (9 jours) : {len(grp)} fichiers, {tb / 1e6:.1f} Mo bruts, {tz / 1e6:.1f} Mo compressés" +
+             (f" ; numéros non numériques ignorés : {dict(nonnum.most_common(4))}" if nonnum else "") + ".")
+
+
+# ---------- 7. trains et gares en commun avec le fichier actuel ----------
+def p_commun():
+    zp = ouvrir("VLD_GTFS_FICHIER", URL_GTFS)
+    k = auj.strftime("%Y%m%d"); jsem = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"][auj.weekday()]
+    serv = set()
+    for r in lire("calendar.txt", zp):
+        if r["start_date"] <= k <= r["end_date"] and r.get(jsem) == "1": serv.add(r["service_id"])
+    for r in lire("calendar_dates.txt", zp):
+        if r["date"].strip() == k:
+            (serv.add if r["exception_type"].strip() == "1" else serv.discard)(r["service_id"])
+    trips_p = {r["trip_id"]: numero(r.get("trip_short_name") or r.get("trip_headsign")) for r in lire("trips.txt", zp) if r["service_id"] in serv}
+    nums_p = defaultdict(list)
+    for tid, n in trips_p.items(): nums_p[n].append(tid)
+    nums_t = defaultdict(list)
+    for tid, t in TRIPS.items():
+        if J in t["ds"] and tid in TRAJ:
+            for x in re.split(r"[-/ ]+", t["num"]):
+                if x: nums_t[numero(x)].append(tid)
+    commun = set(nums_p) & set(nums_t)
+    besoin = {tid for n in commun for tid in nums_p[n]}
+    arrets_p, gares_p = defaultdict(set), Counter()
+    for r in lire("stop_times.txt", zp):
+        tid = r["trip_id"]
+        if tid in trips_p:
+            u = uic(r["stop_id"])
+            if u:
+                gares_p[u] += 1
+                if tid in besoin: arrets_p[tid].add(u)
+    meme, autre, par_ligne, ex_autre = 0, 0, Counter(), []
+    for n in commun:
+        A = set().union(*(arrets_p[t] for t in nums_p[n])); B = set().union(*({u for u, _, _ in TRAJ[t]} for t in nums_t[n]))
+        r = len(A & B) / max(1, min(len(A), len(B)))
+        nl, ag, ty = ligne_de(TRIPS[nums_t[n][0]])
+        if r >= 0.5: meme += 1; par_ligne[f"{ag} {nl}"] += 1
+        else:
+            autre += 1
+            if len(ex_autre) < 5: ex_autre.append(f"{n} ({ag} {nl})")
+    L.append(f"Trains du jour dans le fichier actuel : {len(nums_p)} numéros ; dans le fichier Transilien : {len(nums_t)} numéros.")
+    L.append(f"Numéros présents dans les deux : {len(commun)} — même train (mêmes gares) : {meme}" +
+             (" (" + ", ".join(f"{k} × {v}" for k, v in par_ligne.most_common(8)) + ")" if par_ligne else "") +
+             f" ; train différent sous le même numéro : {autre}" + (f" (ex. {', '.join(ex_autre)})" if ex_autre else "") + ".")
+    gc = set(PASS) & set(gares_p)
+    L.append(f"Gares présentes dans les deux fichiers : {len(gc)}. Les plus chargées (passages du jour, fichier actuel / Transilien) :")
+    for u in sorted(gc, key=lambda u: -len(PASS[u].get(J, [])))[:12]:
+        L.append(f"- {NOM.get(u, u)} ({u}) : {gares_p[u]} / {len(PASS[u].get(J, []))}")
+
+
+# ---------- 8. numéros comparés au direct ----------
+def p_direct():
+    if SANS_RESEAU: L.append("(essai sans réseau : direct non interrogé)"); return
+    for code in DIRECT:
+        try:
+            req = urllib.request.Request(TN + code + ".json", headers={"User-Agent": "voie-libre-donnees mesure", "Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                b = r.read(); b = gzip.decompress(b) if r.headers.get("Content-Encoding") == "gzip" else b
+            o = json.loads(b)
+        except Exception as e:
+            L.append(f"- {TEMOINS.get(code, code)} : direct illisible ({e})"); continue
+        P = [p for p in (o.get("passages") or []) if isinstance(p, dict)]
+        L.extend(["", f"**{TEMOINS.get(code, code)} ({code})** : clés de la réponse {sorted(o)} ; {len(P)} passages ; "
+                  f"formes des numéros : " + ", ".join(f"`{a}` × {b}" for a, b in Counter(forme(str(p.get('n', ''))) for p in P).most_common(5))])
+        L.extend(f"- exemple : `{court(json.dumps(p, ensure_ascii=False), 230)}`" for p in P[:3])
+        prevus = []                                    # (seconde, numéro, destination affichée, ligne) des trains prévus ici aujourd'hui
+        for tid, A in TRAJ.items():
+            t = TRIPS[tid]
+            if J not in t["ds"]: continue
+            for i, (u, a, d) in enumerate(A):
+                if u == code:
+                    s = sec(d if i < len(A) - 1 else a)
+                    if s is not None: prevus.append((s % 86400, t["num"], t["hs"], ligne_de(t)[0]))
+        if not prevus: L.append("- aucun train prévu à ce code dans le fichier Transilien"); continue
+        regles, exemples = Counter(), []
+        for p in P:
+            s = p.get("d") if p.get("d") not in (None, "") else p.get("a")
+            try: s = int(float(s)) % 86400
+            except (TypeError, ValueError): continue
+            n = str(p.get("n", "")); proches = [x for x in prevus if abs(x[0] - s) <= 90]
+            ok = set()
+            for x in proches:
+                nums = {numero(y) for y in re.split(r"[-/ ]+", x[1]) if y}
+                if numero(n) in nums: ok.add("même numéro")
+                if n and n == x[2]: ok.add("numéro du direct = destination affichée (mission)")
+                if len(n) > 4 and n[:4] == x[2][:4]: ok.add("4 premières lettres = mission")
+                if len(n) > 4 and any(y.endswith(n[4:]) for y in nums): ok.add("fin du numéro = fin du numéro de train")
+            for r in ok or {"aucun rapprochement" if proches else "aucun train prévu à ±90 s"}: regles[r] += 1
+            if len(exemples) < 8:
+                exemples.append(f"`{n}` à {hm(s)} → " + (", ".join(f"{x[1]} / {x[2]} ({x[3]}) à {hm(x[0])}" for x in proches[:3]) or "rien"))
+        L.append("- rapprochements (passage du direct ↔ train prévu à ±90 s) : " + ", ".join(f"{k} × {v}" for k, v in regles.most_common()))
+        L.extend("    - " + e for e in exemples)
+
+
+L.append(f"\nFichier : {sum(i.file_size for i in z.infolist()) / 1e6:.0f} Mo décompressés.")
+for titre, f in (("1. Structure des fichiers", p_structure), ("2. Codes complémentaires (object_codes_extension.txt)", p_codes),
+                 ("3. Arrêts (stops.txt)", p_stops), ("4. Horaires, numéros et missions", p_horaires),
+                 ("5. Lien vers les codes UIC des gares", p_uic), ("6. Trains du jour par ligne, RER A et B", p_lignes),
+                 ("7. Taille des fichiers (format actuel : une gare, 9 jours)", p_tailles),
+                 ("8. Trains et gares en commun avec le fichier actuel (TER, Intercités, TGV)", p_commun),
+                 ("9. Numéros comparés au direct (Train Nomade)", p_direct)):
+    partie(titre, f)
+    ecrire_sortie()
+print("\n".join(L))
