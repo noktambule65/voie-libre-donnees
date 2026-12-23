@@ -1,4 +1,5 @@
-# Vérification unique : gares hors de France desservies par des trains du GTFS SNCF (lancée à la main seulement).
+# Mesures ponctuelles lancées à la main (outils/…) : gares hors de France, tailles des fichiers, horaires Transilien…
+# Elles ne publient rien : seul leur compte rendu est enregistré dans « mesures ».
 name: Gares hors de France
 on:
   workflow_dispatch:
@@ -15,12 +16,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Lister les gares et interroger Train Nomade
+      - name: Lancer la mesure
         run: python3 outils/${{ inputs.outil }}
       - name: Enregistrer le résultat
         run: |
           git config user.name "voie-libre-donnees"
           git config user.email "actions@users.noreply.github.com"
           git add mesures
-          git commit -m "Gares hors de France desservies (GTFS SNCF)" || echo "rien à enregistrer"
+          git commit -m "Mesure ponctuelle : ${{ inputs.outil }}" || echo "rien à enregistrer"
           git push
