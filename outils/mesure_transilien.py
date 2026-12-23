@@ -12,6 +12,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from commun import URL_GTFS, cle_fichier, maintenant, numero, telecharger, uic
 
 URL_TR = "https://eu.ftp.opendatasoft.com/sncf/gtfs/transilien-gtfs.zip"
+# fichier de transcodification (V8) joint au jeu « Horaires des lignes Transilien » (data.gouv.fr)
+URL_TRANS = "https://www.data.gouv.fr/api/1/datasets/r/0d4161e0-2e27-43b3-b52b-a084b3a41caf"
 TN = "https://api.trainnomade.fr/gare/"
 SITE = "https://noktambule65.github.io/voie-libre-donnees/"
 # gares témoins : codes UIC sous lesquels l'appli demande le direct de ces gares
@@ -25,7 +27,7 @@ SORTIE = os.environ.get("VLD_SORTIE", "mesures/transilien.md")
 
 auj = maintenant().date(); J = auj.isoformat()
 dates = [auj + timedelta(days=i) for i in range(-1, 8)]
-L = ["# Horaires Transilien (RER et Transilien) : mesure n° 2", "",
+L = ["# Horaires Transilien (RER et Transilien) : mesure n° 3", "",
      f"Mesuré le {maintenant():%Y-%m-%d %H:%M} (heure de Paris), sans rien publier. Jour étudié : {J}."]
 court = lambda v, n=70: (str(v) if len(str(v)) <= n else str(v)[:n] + "…")
 forme = lambda s: re.sub(r"[A-Z]", "A", re.sub(r"[a-z]", "a", re.sub(r"\d", "9", s or "")))
@@ -166,8 +168,33 @@ def p_horaires():
 
 
 # ---------- 5. lien vers les codes UIC ----------
-VERS, NOM, CONNUS = {}, {}, {}
+VERS, NOM, CONNUS, TRANS = {}, {}, {}, {}
 RX = re.compile(r"(?<!\d)(87\d{5,6})(?!\d)")
+coeur = lambda s: (re.findall(r"\d{4,7}", s or "") or [""])[-1]       # « IDFM:monomodalStopPlace:58566 » → « 58566 »
+
+
+def p_trans():
+    f = os.environ.get("VLD_TRANS_FICHIER")
+    b = open(f, "rb").read() if f else telecharger(URL_TRANS)
+    txt = b.decode("utf-8-sig", "replace")
+    sep = max(";,\t|", key=lambda c: txt.split("\n", 1)[0].count(c))
+    rows = list(csv.reader(io.StringIO(txt), delimiter=sep))
+    L.append(f"{len(b) / 1e3:.0f} Ko, {len(rows) - 1} lignes, séparateur « {sep} ». Colonnes : " + " | ".join(rows[0]))
+    L.extend("- " + " | ".join(court(v, 34) for v in r) for r in rows[1:7])
+    cols = Counter()
+    for r in rows[1:]:
+        uics = [m.group(1) for v in r for m in [RX.search(v)] if m]
+        if not uics: continue
+        u = next((x for x in uics if len(x) == 8), uics[0])
+        for i, v in enumerate(r):
+            if RX.search(v) or not re.search(r"\d{4,}", v): continue
+            k = coeur(v)
+            if k: TRANS.setdefault(k, u); cols[rows[0][i] if i < len(rows[0]) else str(i)] += 1
+    L.append(f"Identifiants reliés à un code UIC : {len(TRANS)} (colonnes utilisées : " +
+             ", ".join(f"{k} × {v}" for k, v in cols.most_common(6)) + ").")
+    for w in ("Châtelet", "Nation", "Robinson", "Germain-en-Laye", "Gare du Nord", "Auber", "Rémy"):
+        ex = [r for r in rows[1:] if any(w.lower() in v.lower() for v in r)][:2]
+        L.extend(f"    - {w} : " + " | ".join(court(v, 30) for v in r) for r in ex)
 
 
 def p_uic():
@@ -180,6 +207,8 @@ def p_uic():
     for k in CONNUS: prefixe[k[:7]].add(k)
 
     def cherche(sid):
+        for k in [coeur(sid)] + [coeur(c) for cs in OC.get(sid, {}).values() for c in cs]:
+            if k and k in TRANS: return TRANS[k], "table de transcodification"
         for sy, cs in OC.get(sid, {}).items():
             for c in cs:
                 m = RX.search(c)
@@ -349,6 +378,8 @@ def p_direct():
         L.extend(["", f"**{TEMOINS.get(code, code)} ({code})** : clés de la réponse {sorted(o)} ; {len(P)} passages ; "
                   f"formes des numéros : " + ", ".join(f"`{a}` × {b}" for a, b in Counter(forme(str(p.get('n', ''))) for p in P).most_common(5))])
         L.extend(f"- exemple : `{court(json.dumps(p, ensure_ascii=False), 230)}`" for p in P[:3])
+        for k in ("uics", "noms", "source", "source_url", "fenetre", "jour"):
+            L.append(f"- {k} : `{court(json.dumps(o.get(k), ensure_ascii=False), 700)}`")
         prevus = []                                    # (seconde, numéro, destination affichée, ligne) des trains prévus ici aujourd'hui
         for tid, A in TRAJ.items():
             t = TRIPS[tid]
@@ -381,10 +412,22 @@ def p_direct():
 L.append(f"\nFichier : {sum(i.file_size for i in z.infolist()) / 1e6:.0f} Mo décompressés.")
 for titre, f in (("1. Structure des fichiers", p_structure), ("2. Codes complémentaires (object_codes_extension.txt)", p_codes),
                  ("3. Arrêts (stops.txt)", p_stops), ("4. Horaires, numéros et missions", p_horaires),
-                 ("5. Lien vers les codes UIC des gares", p_uic), ("6. Trains du jour par ligne, RER A et B", p_lignes),
-                 ("7. Taille des fichiers (format actuel : une gare, 9 jours)", p_tailles),
-                 ("8. Trains et gares en commun avec le fichier actuel (TER, Intercités, TGV)", p_commun),
-                 ("9. Numéros comparés au direct (Train Nomade)", p_direct)):
+                 ("5. Table de transcodification de la SNCF", p_trans),
+                 ("6. Lien vers les codes UIC des gares", p_uic), ("7. Trains du jour par ligne, RER A et B", p_lignes),
+                 ("8. Taille des fichiers (format actuel : une gare, 9 jours)", p_tailles),
+                 ("9. Trains et gares en commun avec le fichier actuel (TER, Intercités, TGV)", p_commun),
+                 ("10. Numéros comparés au direct (Train Nomade)", p_direct)):
     partie(titre, f)
     ecrire_sortie()
 print("\n".join(L))
+# liste des gares desservies (identifiant de la zone d'arrêt, nom, position, trains du jour, lignes, code UIC trouvé)
+par_zone = defaultdict(lambda: [0, set(), set()])
+for tid, t in TRIPS.items():
+    if J not in t["ds"]: continue
+    for _, sid, _, _ in ARRETS.get(tid, []):
+        z_ = STOPS.get(sid, {}).get("parent_station") or sid
+        e = par_zone[(z_, sid)]; e[0] += 1; e[1].add(ligne_de(t)[0]); e[2].add(VERS.get(sid, ""))
+for (z_, sid), (n, lg, us) in sorted(par_zone.items()):
+    s = STOPS.get(sid, {})
+    print("GARE\t" + json.dumps([z_, sid, s.get("stop_name", ""), s.get("stop_lat", ""), s.get("stop_lon", ""), n, sorted(lg),
+                                 sorted(x for x in us if x)], ensure_ascii=False))
