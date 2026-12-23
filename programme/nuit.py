@@ -9,14 +9,9 @@
         {"v":2, "n":{numéro:[[ [code UIC, arrivée, départ], … ], …]}, "c":[numéros des cars TER],
          "p":{numéro: type (« TER », « Car TER », « TGV INOUI », « Intercités »…)},
          "g":{code UIC: nom}, "r":[codes UIC des simples arrêts de car]}
-     g/<date>/<code UIC>.json : passages prévus dans la gare ce jour-là (format 3, un fichier par gare et par jour,
-        pour chaque gare et chaque date publiée, même sans train : un fichier absent = date pas publiée)
-        {"v":3, "maj":date de publication, "j":date, "d":[première, dernière date publiée],
-         "p":[[arrivée, départ, numéro, origine, terminus, type], …], "g":{code UIC: nom}}
-        (date = date de circulation du train : ses heures passent 24:00 après minuit ; arrivée vide à l'origine,
-         départ vide au terminus)
-     g/<code UIC>.json : ancien format (toutes les dates dans un fichier, « v »:2), publié jusqu'au FIN_ANCIEN_FORMAT
-        pour les versions de l'appli d'avant la 1.358, puis plus du tout
+     g/<code UIC>.json : passages prévus dans la gare
+        {"v":2, "maj":date, "p":{date:[[arrivée, départ, numéro, origine, terminus, type], …]},
+         "g":{code UIC: nom}} (arrivée vide à l'origine, départ vide au terminus ; heures au-delà de 24:00 après minuit)
      gares.json : nom de chaque gare
      trafic.json : nombre moyen de trains et cars TER par jour à chaque gare
 3. Publie le tout (et la page de contrôle) en remplaçant la branche « pages » du dépôt.
@@ -111,10 +106,6 @@ def horaires(dates):
     return par_date, noms, cars, car_seul, produits
 
 
-# l'ancien format des fichiers de gares (g/<code UIC>.json) n'est plus publié après cette date
-FIN_ANCIEN_FORMAT = "2027-01-10"
-
-
 def ecrire(chemin, obj):
     os.makedirs(os.path.dirname(chemin), exist_ok=True)
     with open(chemin, "w", encoding="utf-8") as f: json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
@@ -154,22 +145,12 @@ def preparer(b, auj, site):
         voies[u][num][v] = n
     njours = b.execute("SELECT COUNT(*) FROM jours_resumes WHERE jour >= ?", (service,)).fetchone()[0]
     gares_utiles = set(passages) | set(voies)
-    toutes = sorted(par_date)
     for u in gares_utiles:
         p = {d: sorted(L, key=lambda x: (x[1] or x[0], x[2])) for d, L in sorted(passages.get(u, {}).items())}
-        vs = {"depuis": service, "jours": njours, "voies": voies[u]} if voies.get(u) else {}
-        # un fichier par jour publié (même vide) : l'appli ne lit que les jours qu'elle affiche
-        for d in toutes:
-            L = p.get(d, [])
-            bouts = sorted({x[k] for x in L for k in (3, 4)})
-            o = {"v": 3, "maj": auj, "j": d, "d": [toutes[0], toutes[-1]], "p": L, "g": {x: nom(x) for x in bouts}}
-            o.update(vs)
-            ecrire(os.path.join(site, "g", d, u + ".json"), o)
-        if auj <= FIN_ANCIEN_FORMAT:
-            bouts = sorted({x[k] for L in p.values() for x in L for k in (3, 4)})
-            o = {"v": 2, "maj": auj, "p": p, "g": {x: nom(x) for x in bouts}}
-            o.update(vs)
-            ecrire(os.path.join(site, "g", u + ".json"), o)
+        bouts = sorted({x[k] for L in p.values() for x in L for k in (3, 4)})
+        o = {"v": 2, "maj": auj, "p": p, "g": {x: nom(x) for x in bouts}}
+        if voies.get(u): o.update({"depuis": service, "jours": njours, "voies": voies[u]})
+        ecrire(os.path.join(site, "g", u + ".json"), o)
     ecrire(os.path.join(site, "gares.json"), {u: noms.get(u, u) for u in sorted(gares_utiles)})
     # trafic de chaque gare : nombre moyen de trains et cars TER qui s'y arrêtent par jour (aujourd'hui et les jours
     # suivants publiés, sans la veille) ; sert à l'appli pour mettre en tête les gares les plus desservies autour de toi
