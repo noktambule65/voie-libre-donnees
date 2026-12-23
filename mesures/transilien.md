@@ -1,6 +1,6 @@
-# Horaires Transilien (RER et Transilien) : mesure n° 3
+# Horaires Transilien (RER et Transilien) : mesure n° 4
 
-Mesuré le 2026-12-23 23:13 (heure de Paris), sans rien publier. Jour étudié : 2026-12-23.
+Mesuré le 2026-12-23 23:17 (heure de Paris), sans rien publier. Jour étudié : 2026-12-23.
 
 Fichier : 84 Mo décompressés.
 
@@ -142,61 +142,56 @@ _(durée : 2 s)_
 
 ## 5. Table de transcodification de la SNCF
 
-620 Ko, 4002 lignes, séparateur « ; ». Colonnes : Transporteur Nom | PA ID | UIC8 | UIC7 | PR ID | ZDE ID | ZDE Libelle | ZDE Type | ZDE Mode | __ZDEp_ID | ZDEp Nom | ZDEp Mode | __ZDEr_ID | ZDEr Nom | ZDEr Mode | __ZDLr_ID | ZDLr Nom | __LDA_ID | ZDE_ASSOCIEE
-- SNCF | 306 | 87116285 | 8711628 | PR/0087-116285-00 | 6538 | MOUROUX | BUS | BUS | 50120952 | Mouroux | BUS | 486935 | Mouroux | bus | 486936 | Mouroux | 486944 | N.D
-- SNCF | 51 | 87164780 | 8716478 | PR/0087-164780-00 | 6404 | STADE DE FRANCE SAINT DENIS | BUS | BUS | 50116930 | Stade de France Saint-Denis | BUS | 486176 | Stade de France Saint-Denis | bus | 473576 | Stade de France Saint-Denis | 72206 | N.D
-- SNCF | 286 | 87382481 | 8738248 | PR/0087-382481-BV | 2107 | 1 | VOIE | TRAIN | 50116321 | Saint-Nom-la-Bret�che - For�t de M… | RAIL | 472894 | Saint-Nom-la-Bret�che For�t de Mar… | rail | 47954 | Saint-Nom-la-Bret�che For�t de Mar… | 64382 | 2104
-- SNCF | 65 | 87337980 | 8733798 | PR/0087-337980-00 | 466 | 1 | VOIE | TRAIN | 50116280 | Saint-Ouen-l'Aum�ne Liesse | RAIL | 473006 | Saint-Ouen-l'Aum�ne Liesse | rail | 43150 | Saint-Ouen-l'Aum�ne Liesse | 66659 | 467
-- SNCF | 42 | 87545145 | 8754514 | PR/0087-545145-00 | 274 | 1B | VOIE | TRAIN | 50117506 | �tr�chy | RAIL | 471701 | �tr�chy | rail | 43081 | �tr�chy | 59678 | 273
-- SNCF | 391 | 87546291 | 8754629 | PR/0087-546291-00 | 2767 | 1 | VOIE | TRAIN | 50117561 | Rungis la Fraternelle | RAIL | 471741 | Rungis la Fraternelle | rail | 44787 | Rungis la Fraternelle | 69633 | 2764
-Identifiants reliés à un code UIC : 8518 (colonnes utilisées : __ZDEp_ID × 3229, __ZDEr_ID × 3229, __ZDLr_ID × 3221, __LDA_ID × 3221, PR ID × 2737, ZDE ID × 2043).
-    - Nation : SNCF | 484 | 87758102 | 8775810 | PR/0087-758102-00 | 6808 | 1 | VOIE | TRAIN | 50121193 | Nation | RAIL | 473920 | Nation | rail | 473875 | Nation | 71673 | 6809
-    - Nation : RATP | 322 | 87271536 | 8727153 | PR/0087-271536-00 | 2338 | 1 | N.D. | METRO | 50026630 | Nation | METRO | 463067 | Nation | metro | 462358 | Nation | 71673 | 2340
-    - Robinson : RATP | 16 | 87113001 | 8711300 | PR/0087-113001-00 | 98 | 28 | VOIE | TRAIN | 50159076 | Robinson | RAIL | 474026 | Robinson | rail | 43186 | Robinson | 427230 | 85
-    - Robinson : RATP | 16 | 87113001 | 8711300 | PR/0087-113001-00 | 124 | 20 | VOIE | TRAIN | 50159077 | Robinson | RAIL | 474025 | Robinson | rail | 43186 | Robinson | 427230 | 94
-    - Germain-en-Laye : SNCF | 476 | 87758094 | 8775809 | PR/0087-758094-00 | 6867 | 2 | VOIE | TRAIN | 50121226 | Saint-Germain-en-Laye | RAIL | 474017 | Saint-Germain-en-Laye | rail | 43198 | Saint-Germain-en-Laye | 64589 | 6868
-    - Germain-en-Laye : RATP | 476 | 87758094 | 8775809 | PR/0087-758094-00 | 4 | 2 | VOIE | TRAIN | 50159085 | Saint-Germain-en-Laye | RAIL | 474017 | Saint-Germain-en-Laye | rail | 43198 | Saint-Germain-en-Laye | 64589 | N.D
-    - Gare du Nord : SNCF | 63 | 87271007 | 8727100 | PR/0087-271007-BV | 430 | 6 | VOIE | TRAIN | 50117848 | Paris Gare du Nord | RAIL | 471482 | Paris Gare du Nord | rail | 462394 | Gare du Nord | 71410 | 409
-    - Gare du Nord : SNCF | 63 | 87271031 | 8727103 | PR/0087-271031-00 | 421 | 30 | VOIE | TRAIN | 50117607 | Paris Gare du Nord | RAIL | 471796 | Paris Gare du Nord | rail | 462394 | Gare du Nord | 71410 | 415
-    - Auber : SNCF | 483 | 87758599 | 8775859 | PR/0087-758599-00 | 6630 | 1 | VOIE | TRAIN | 50121095 | Auber | RAIL | 473925 | Auber | rail | 45873 | Auber | 478926 | 6631
-    - Auber : SNCF | 483 | 87758599 | 8775859 | PR/0087-758599-00 | 6632 | 2 | VOIE | TRAIN | 50121096 | Auber | RAIL | 473924 | Auber | rail | 45873 | Auber | 478926 | 6633
+620 Ko, 4002 lignes. Transporteurs : SNCF × 2645, RATP × 1357
+Zones d'arrêt (ZDLr) avec un code : 1119 ; quais (ZDEr) : 2557 ; lignes sans code UIC × 1265.
 _(durée : 2 s)_
 
 ## 6. Lien vers les codes UIC des gares
 
-Arrêts cités dans les horaires : 1820 ; reliés à un code UIC : 1820 ; sans code : 0.
-Chemin suivi : arrêt par table de transcodification × 1820
-Longueur des codes trouvés : 7 chiffres × 129, 8 chiffres × 1691 ; codes à 7 chiffres : non complétés 112, complétés 17
-Gares distinctes : 601 ; déjà dans gares.json du site (fichier actuel) : 67.
-
-Gares témoins (code utilisé par l'appli pour le direct) :
-
-- Châtelet-les-Halles 87758607 : présente, « Châtelet - Les Halles » ; codes voisins par le nom : 87758607 (Châtelet - Les Halles)
-- Paris-Nord 87271007 : présente, « Gare du Nord » ; codes voisins par le nom : 87271007 (Gare du Nord), 87271023 (Gare du Nord), 87271031 (Gare du Nord)
-- Cergy-le-Haut 87382655 : présente, « Cergy le Haut » ; codes voisins par le nom : 87382655 (Cergy le Haut)
-- Marne-la-Vallée-Chessy 87111849 : absente ; codes voisins par le nom : 87754994 (Marne-la-Vallée - Chessy)
-- Massy-Palaiseau 87758797 : présente, « Massy - Palaiseau » ; codes voisins par le nom : 87393579 (Massy - Palaiseau), 87545228 (Palaiseau - Villebon), 87758797 (Massy - Palaiseau), 87758805 (Palaiseau)
-- Nanterre-Préfecture 87758029 : présente, « Nanterre - Préfecture » ; codes voisins par le nom : 7:8738190 (Cergy Préfecture), 87381905 (Cergy Préfecture), 87758029 (Nanterre - Préfecture)
-- Juvisy 87545244 : présente, « Juvisy » ; codes voisins par le nom : 87545244 (Juvisy)
-- Versailles-Chantiers 87393009 : présente, « Versailles Chantiers » ; codes voisins par le nom : 87276113 (Chantilly - Gouvieux), 87381475 (Chanteloup-les-Vignes), 87393009 (Versailles Chantiers)
-- Roissy-Aéroport-CDG 2-RER 87001479 : présente, « Aéroport CDG (Terminal 2) - TGV »
-- Paris-St-Lazare 87384008 : présente, « Gare Saint-Lazare » ; codes voisins par le nom : 7:8728189 (Haussmann Saint-Lazare), 87281899 (Haussmann Saint-Lazare), 87384008 (Gare Saint-Lazare)
-- Paris-Gare-de-Lyon 87686006 : présente, « Gare de Lyon » ; codes voisins par le nom : 87588202 (Gare de Lyon), 87686006 (Gare de Lyon), 87686030 (Gare de Lyon), 87758581 (Gare de Lyon)
-- Paris-Est 87113001 : présente, « Fontenay-aux-Roses » ; codes voisins par le nom : 7:8716479 (La Plaine Stade de France), 87116293 (Vaires - Torcy), 87164798 (La Plaine Stade de France), 87271163 (Pierrefitte - Stains)
+Arrêts cités dans les horaires : 1820 ; reliés : 1820 ; sans code : 0.
+Chemin suivi : quai, lignes SNCF × 1342, zone d'arrêt, lignes SNCF × 471, quai (quai de la zone), lignes SNCF × 7
+Nombre de codes par arrêt : 1 × 1806, 2 × 10, 3 ou plus × 4
+Arrêts à plusieurs codes (14) : Neuilly - Porte Maillot → 87381020 (2), 87731448 (2) ; Gare d'Austerlitz → 87547000 (15), 87547026 (4) ; Nanterre Université → 87386318 (3), 87758037 (2) ; Gare Montparnasse → 87391003 (24), 87391102 (4) ; Marne-la-Vallée - Chessy → 87111849 (3), 87754994 (2) ; Saint-Michel Notre-Dame → 87785436 (2), 87547315 (2) ; Gare du Nord → 87271007 (20), 87271031 (9), 87271023 (4) ; Gare de Lyon → 87686006 (22), 87686030 (4), 87758581 (2) ; La Défense → 87758011 (4), 87382218 (4), 87731430 (2) ; Aéroport Charles de Gaulle 2 (Terminal 2) → 87271494 (4), 87001479 (2) ; Ermont - Eaubonne → 87276055 (6), 87534131 (2) ; Val de Fontenay → 87113712 (4), 87758300 (2) ; Massy - Verrières → 87758789 (2), 87383281 (2) ; Massy - Palaiseau → 87758797 (4), 87393579 (4), 87393702 (1)
+Arrêts reliés seulement par des lignes d'un autre transporteur que la SNCF (0) : 
+Codes principaux partagés par des arrêts de noms différents (96) : 87545178 : Bouray, Gare de Bouray ; 87545160 : Gare de Lardy, Lardy ; 87682138 : Boussy-Saint-Antoine, Gare de Boussy-Saint-Antoine ; 87681825 : Gare de Villeneuve-Saint-Georges, Villeneuve-Saint-Georges ; 87386649 : Place Verte / Villennes-sur-Seine, Villennes-sur-Seine ; 87386664 : Gare des Clairières de Verneuil, Les Clairières de Verneuil ; 87381590 : Mantes Station, Mantes Station - Calmette, Mantes-Station ; 87682302 : Gare de Montereau Quai 11, Montereau ; 87682153 : Gare de Lieusaint - Moissy, Lieusaint - Moissy ; 87682112 : Gare de Yerres, Yerres ; 87682120 : Brunoy, Gare de Brunoy ; 87682104 : Gare de Montgeron - Crosne, Montgeron - Crosne ; 87381509 : Gare Routière de Mantes-la-Ville - Quai 21, Mantes-la-Jolie ; 87386763 : Gare d'Épône - Mézières, Épône - Mézières ; 87381582 : Limay, Pôle Lafarge / Limay ; 87545475 : Gare d'Égly, Égly ; 87681007 : Corbeil-Essonnes, Gare de Corbeil-Essonnes Zola ; 87545202 : Gare de Saint-Michel-sur-Orge, Saint-Michel-sur-Orge ; 87545285 : Choisy-le-Roi, Choisy-le-Roi RER ; 87276196 : Garges - Sarcelles, Garges - Sarcelles RER ; 87386003 : Gare de la Garenne-Colombes, La Garenne-Colombes ; 87545525 : Dourdan, Gare de Dourdan ; 87545137 : Gare d'Étampes, Étampes ; 87545459 : La Norville - Saint-Germain-lès-Arpajon, Salvador Allende / La Norville - Saint-Germain-lès-Arpajon ; 87545467 : Arpajon, Gare d'Arpajon - Route d'Égly
+Codes distincts : 494 ; déjà dans gares.json du site actuel : 65.
+Codes du direct retrouvés : 23 sur 23.
+- Robinson 87758722 → arrêt(s) : Robinson (principal)
+- Antony 87758755 → arrêt(s) : Antony (principal)
+- Denfert-Rochereau 87758631 → arrêt(s) : Denfert-Rochereau (principal)
+- Boissy-Saint-Léger 87758201 → arrêt(s) : Boissy-Saint-Léger (principal)
+- Torcy 87758375 → arrêt(s) : Torcy (principal)
+- Saint-Germain-en-Laye 87758094 → arrêt(s) : Saint-Germain-en-Laye (principal)
+- La Grande Arche de la Défense 87758011 → arrêt(s) : La Défense (principal)
+- Rueil-Malmaison RER 87758052 → arrêt(s) : Rueil-Malmaison (principal)
+- Marne-la-Vallée - Chessy 87754994 → arrêt(s) : Marne-la-Vallée - Chessy, Marne-la-Vallée - Chessy (principal)
+- Saint-Rémy-lès-Chevreuse 87758896 → arrêt(s) : Saint-Rémy-lès-Chevreuse (principal)
+- Le Guichet 87758839 → arrêt(s) : Le Guichet (principal)
+- Aéroport CDG 2 RER 87001479 → arrêt(s) : Aéroport Charles de Gaulle 2 (Terminal 2), Aéroport Charles de Gaulle 2 (Terminal 2) (principal)
+- Parc des Expositions 87271486 → arrêt(s) : Parc des Expositions (principal)
+- Mitry - Claye 87271528 → arrêt(s) : Mitry - Claye (principal)
+- Creil 87276006 → arrêt(s) : Creil (principal)
+- Goussainville 87276246 → arrêt(s) : Goussainville (principal)
+- Poissy 87386573 → arrêt(s) : Parvis Gare / Poissy (principal), Poissy (principal)
+- Corbeil-Essonnes 87681007 → arrêt(s) : Corbeil-Essonnes (principal), Gare de Corbeil-Essonnes Zola (principal)
+- Nanterre-Préfecture RER 87758029 → arrêt(s) : Nanterre - Préfecture (principal)
+- Massy - Palaiseau 87758797 → arrêt(s) : Massy - Palaiseau (principal)
+- Châtelet les Halles 87758607 → arrêt(s) : Châtelet - Les Halles (principal)
+- Cergy le Haut 87382655 → arrêt(s) : Cergy le Haut (principal)
+- Paris Nord 87271007 → arrêt(s) : Gare du Nord (principal)
 _(durée : 0 s)_
 
 ## 7. Trains du jour par ligne, RER A et B
 
-Trains du jour : 5296.
-- RER A : 636 trains, 57 gares
-- RER B : 549 trains, 53 gares
-- Ligne L : 538 trains, 37 gares
+Trains du jour (TER du fichier Transilien exclus : ils sont déjà dans le fichier actuel) : 4949.
+- RER A : 636 trains, 47 gares
+- RER B : 549 trains, 48 gares
+- Ligne L : 538 trains, 36 gares
 - RER C : 491 trains, 76 gares
 - Ligne H : 486 trains, 51 gares
 - RER D : 455 trains, 62 gares
-- Ligne J : 450 trains, 55 gares
+- Ligne J : 450 trains, 54 gares
 - RER E : 396 trains, 25 gares
-- TER : 347 trains, 57 gares
 - Ligne N : 232 trains, 35 gares
 - Ligne P : 223 trains, 32 gares
 - Ligne R : 122 trains, 24 gares
@@ -204,84 +199,84 @@ Trains du jour : 5296.
 - Ligne U : 99 trains, 11 gares
 - Car RER D : 81 trains, 41 gares
 - Ligne K : 35 trains, 10 gares
-- Car RER C : 22 trains, 29 gares
+- Car RER C : 22 trains, 27 gares
 - Car Ligne R : 19 trains, 17 gares
 - Car Ligne J : 12 trains, 26 gares
 
-**RER A** : 57 gares. Trains du jour par gare : Achères Grand Cormier 92, Achères Ville 132, Auber 635, Boissy-Saint-Léger 261, Boissy-Saint-Léger 1, Bry-sur-Marne 322, Bussy-Saint-Georges 116, Cergy Préfecture 132, Cergy Saint-Christophe 132, Cergy le Haut 132, Champigny 262, Charles de Gaulle - Étoile 635, Chatou - Croissy 132, Chatou - Croissy 281, Châtelet - Les Halles 635, Conflans Fin d'Oise 132, Fontenay-aux-Roses 243, Fontenay-sous-Bois 262, Gare de Lyon 318, Gare de Lyon 317, Garges - Sarcelles 131, Houilles - Carrières-sur-Seine 224, Joinville-le-Pont 131, La Défense 635, La Varenne - Chennevières 262, Le Parc de Saint-Maur 262, Le Vésinet - Centre 133, Le Vésinet - Le Pecq 246, Lognes 159, Lognes 162, Maisons-Laffitte 224, Marne-la-Vallée - Chessy 125, Meudon Val Fleury 131, Nanterre - Préfecture 506, Nanterre - Ville 159, Nanterre Université 308, Nation 635, Nemours - Saint-Pierre 64, Neuilly-Plaisance 373, Neuville - Université 132, Nogent-sur-Marne 262, Noisiel 324, Noisy - Champs 373, Noisy-le-Grand - Mont d'Est 373, Poissy 92, Rueil-Malmaison 717, Rueil-Malmaison 283, Saint-Germain-en-Laye 86, Saint-Martin d'Étampes 79, Saint-Maur - Créteil 261, Saint-Maur - Créteil 1, Sartrouville 224, Sucy - Bonneuil 262, Torcy 373, Val d'Europe 249, Vincennes 317, Vosves 18
+**RER A** : 47 gares. Trains du jour par gare : Achères Grand Cormier 92, Achères Ville 132, Auber 635, Boissy-Saint-Léger 262, Bry-sur-Marne 322, Bussy-Saint-Georges 230, Cergy Préfecture 132, Cergy Saint-Christophe 132, Cergy le Haut 132, Champigny 262, Charles de Gaulle - Étoile 635, Chatou - Croissy 264, Châtelet - Les Halles 635, Conflans Fin d'Oise 132, Fontenay-sous-Bois 262, Gare de Lyon 634, Houilles - Carrières-sur-Seine 224, Joinville-le-Pont 262, La Défense 635, La Varenne - Chennevières 262, Le Parc de Saint-Maur 262, Le Vésinet - Centre 264, Le Vésinet - Le Pecq 264, Lognes 321, Maisons-Laffitte 224, Marne-la-Vallée - Chessy 254, Nanterre - Préfecture 506, Nanterre - Université 308, Nanterre - Ville 308, Nation 635, Neuilly-Plaisance 373, Neuville - Université 132, Nogent-sur-Marne 262, Noisiel 324, Noisy - Champs 373, Noisy-le-Grand - Mont d'Est 373, Paris Gare de Lyon 1, Parvis Gare / Poissy 92, Rueil-Malmaison 309, Saint-Germain-en-Laye 229, Saint-Maur - Créteil 262, Sartrouville 224, Sucy - Bonneuil 262, Torcy 373, Val d'Europe 249, Val de Fontenay 373, Vincennes 635
 Gares témoins : Saint-Germain-en-Laye ✓, Cergy ✓, Poissy ✓, Boissy ✓, Chessy ✓, Vincennes ✓, Nation ✓, Auber ✓, Défense ✓, Nanterre ✓
 
-**RER B** : 53 gares. Trains du jour par gare : Antony 356, Arcueil - Cachan 418, Aulnay-sous-Bois 521, Aéroport CDG (Terminal 2) - TGV 302, Aéroport CDG 1 (Terminal 3) 308, Bagneux 418, Bourg-la-Reine 522, Bures-sur-Yvette 95, Châtelet - Les Halles 540, Cité Universitaire 185, Courcelle-sur-Yvette 95, Denfert-Rochereau 538, Drancy 443, Fontaine Michalon 116, Fontenay-aux-Roses 1006, Fontenay-aux-Roses 84, Gare du Nord 520, Gare du Nord 1, Gentilly 152, Gif-Sur-Yvette 18, Gif-Sur-Yvette 77, La Courneuve - Aubervilliers 443, La Croix de Berny 356, La Hacquinière 95, La Plaine Stade de France 443, Laplace 429, Le Blanc-Mesnil 443, Le Bourget 443, Le Guichet 146, Les Baconnets 156, Lozère 5, Luxembourg 537, Massy - Palaiseau 240, Massy - Verrières 105, Mitry - Claye 196, Moret - Veneux-les-Sablons 187, Orsay - Ville 61, Orsay - Ville 86, Palaiseau 131, Palaiseau - Villebon 148, Palaiseau - Villebon 83, Parc de Sceaux 135, Parc des Expositions 230, Port Royal 350, Robinson 81, Saint-Michel Notre-Dame 350, Saint-Rémy-lès-Chevreuse 95, Sceaux 166, Sevran - Beaudottes 230, Sevran - Livry 196, Vert Galant 196, Villeparisis - Mitry-le-Neuf 196, Villepinte 230
+**RER B** : 48 gares. Trains du jour par gare : Antony 356, Arcueil - Cachan 418, Aulnay-sous-Bois 521, Aéroport Charles de Gaulle 1 (Terminal 3) 308, Aéroport Charles de Gaulle 2 (Terminal 2) 302, Bagneux 418, Bourg-la-Reine 522, Bures-sur-Yvette 95, Châtelet - Les Halles 540, Cité Universitaire 533, Courcelle-sur-Yvette 95, Denfert-Rochereau 538, Drancy 443, Fontaine Michalon 116, Fontenay-aux-Roses 166, Gare du Nord 1, Gentilly 429, Gif-sur-Yvette 95, La Courneuve - Aubervilliers 443, La Croix de Berny 356, La Hacquinière 95, La Plaine - Stade de France 443, Laplace 429, Le Blanc-Mesnil 443, Le Bourget 443, Le Guichet 146, Les Baconnets 156, Lozère 118, Luxembourg 537, Massy - Palaiseau 240, Massy - Verrières 105, Mitry - Claye 196, Orsay - Ville 147, Palaiseau 131, Palaiseau - Villebon 118, Parc de Sceaux 162, Parc des Expositions 230, Paris Gare du Nord 520, Port Royal 537, Robinson 166, Saint-Michel Notre-Dame 537, Saint-Rémy-lès-Chevreuse 95, Sceaux 166, Sevran - Beaudottes 230, Sevran - Livry 196, Vert-Galant 196, Villeparisis - Mitry-le-Neuf 196, Villepinte 230
 Gares témoins : Robinson ✓, Rémy ✓, Massy ✓, Denfert ✓, Luxembourg ✓, Châtelet ✓, Nord ✓, Aéroport ✓, Mitry ✓, Cité Universitaire ✓
-_(durée : 0 s)_
+_(durée : 1 s)_
 
 ## 8. Taille des fichiers (format actuel : une gare, 9 jours)
 
-601 gares avec des trains ; passages du jour dans toutes les gares : 84726.
+466 gares avec des trains ; passages du jour dans toutes les gares : 84563.
 
 | Gare | Code | Trains du jour | Fichier 9 jours, brut | compressé |
 |---|---|---|---|---|
-| Châtelet - Les Halles | 87758607 | 1481 | 577 Ko | 101.1 Ko |
-| Fontenay-aux-Roses | 87113001 | 1473 | 616 Ko | 88.6 Ko |
-| Gare Saint-Lazare | 87384008 | 1071 | 445 Ko | 61.0 Ko |
-| Gare du Nord | 87271023 | 826 | 137 Ko | 25.9 Ko |
-| La Défense | 87758011 | 758 | 489 Ko | 75.8 Ko |
-| Rueil-Malmaison | 87988709 | 717 | 390 Ko | 55.1 Ko |
-| Saint-Denis | 87271015 | 662 | 114 Ko | 18.7 Ko |
-| Juvisy | 87545244 | 644 | 258 Ko | 30.1 Ko |
-| Auber | 87758599 | 635 | 236 Ko | 27.4 Ko |
-| Nation | 87758102 | 635 | 236 Ko | 26.6 Ko |
-| Charles de Gaulle - Étoile | 87758003 | 635 | 236 Ko | 26.4 Ko |
-| Versailles Chantiers | 87393009 | 593 | 263 Ko | 24.3 Ko |
-| Asnières-sur-Seine | 87381137 | 584 | 269 Ko | 23.2 Ko |
-| Aulnay-sous-Bois | 87271411 | 545 | 220 Ko | 19.2 Ko |
-| Denfert-Rochereau | 87758631 | 538 | 215 Ko | 19.3 Ko |
+| Châtelet - Les Halles | 87758607 | 1481 | 575 Ko | 100.8 Ko |
+| Paris Gare du Nord | 87271023 | 1278 | 508 Ko | 87.8 Ko |
+| Gare Saint-Lazare | 87384008 | 988 | 414 Ko | 55.7 Ko |
+| Gare de Lyon | 87758581 | 722 | 352 Ko | 51.1 Ko |
+| Saint-Denis | 87271015 | 662 | 282 Ko | 37.1 Ko |
+| Juvisy | 87545244 | 644 | 257 Ko | 29.8 Ko |
+| Auber | 87758599 | 635 | 235 Ko | 27.0 Ko |
+| Vincennes | 87758110 | 635 | 235 Ko | 27.4 Ko |
+| Nation | 87758102 | 635 | 235 Ko | 26.3 Ko |
+| La Défense | 87758011 | 635 | 467 Ko | 72.6 Ko |
+| Charles de Gaulle - Étoile | 87758003 | 635 | 235 Ko | 26.1 Ko |
+| Rue de la Station / Asnières-sur-Seine | 87381137 | 584 | 269 Ko | 23.2 Ko |
+| Saint-Michel Notre-Dame | 87547315 | 565 | 344 Ko | 51.6 Ko |
+| Aulnay-sous-Bois | 87271411 | 545 | 220 Ko | 19.1 Ko |
+| Denfert-Rochereau | 87758631 | 538 | 215 Ko | 19.2 Ko |
 
-Tous les fichiers de gares : 601 fichiers, 36.3 Mo bruts, 2.8 Mo compressés.
-Fichiers des trains (9 jours) : 1541 fichiers, 16.3 Mo bruts, 3.0 Mo compressés ; numéros non numériques ignorés : {'AAAA99': 4975}.
+Tous les fichiers de gares : 466 fichiers, 39.2 Mo bruts, 3.0 Mo compressés.
+Fichiers des trains (9 jours) : 2591 fichiers, 22.6 Mo bruts, 4.7 Mo compressés.
 _(durée : 2 s)_
 
 ## 9. Trains et gares en commun avec le fichier actuel (TER, Intercités, TGV)
 
 Trains du jour dans le fichier actuel : 9880 numéros ; dans le fichier Transilien : 5868 numéros.
 Numéros présents dans les deux : 347 — même train (mêmes gares) : 347 (TER TER × 347) ; train différent sous le même numéro : 0.
-Gares présentes dans les deux fichiers : 62. Les plus chargées (passages du jour, fichier actuel / Transilien) :
-- Fontenay-aux-Roses (87113001) : 165 / 1473
-- Gare Saint-Lazare (87384008) : 129 / 1071
+Gares présentes dans les deux fichiers : 37. Les plus chargées (passages du jour, fichier actuel / Transilien) :
+- Gare Saint-Lazare (87384008) : 129 / 988
 - Juvisy (87545244) : 12 / 644
-- Versailles Chantiers (87393009) : 70 / 593
-- Gare du Nord (87271007) : 245 / 533
-- Gare de Lyon (87686006) : 202 / 317
-- Gare Montparnasse (87391003) : 266 / 301
-- Saint-Quentin en Yvelines - Montigny-le-Bretonneux (87393843) : 1 / 292
-- Mantes-la-Jolie (87381509) : 60 / 256
-- Persan - Beaumont (87276469) : 30 / 206
-- Massy - Palaiseau (87393579) : 9 / 167
-- Rambouillet (87393314) : 55 / 146
-_(durée : 3 s)_
+- Versailles Chantiers (87393009) : 70 / 532
+- Gare du Nord (87271007) : 245 / 467
+- Saint-Quentin en Yvelines - Montigny-le-Bretonneux (87393843) : 1 / 291
+- Paris Montparnasse (87391003) : 266 / 232
+- Gare Montparnasse (87391102) : 2 / 229
+- Gare Routière de Mantes-la-Ville - Quai 21 (87381509) : 60 / 204
+- Paris Est (87113001) : 165 / 200
+- Persan - Beaumont (87276469) : 30 / 176
+- Massy - Palaiseau (87393579) : 9 / 174
+- Orry-la-Ville - Coye (87276279) : 59 / 105
+_(durée : 2 s)_
 
 ## 10. Numéros comparés au direct (Train Nomade)
 
 
-**Châtelet-les-Halles (87758607)** : clés de la réponse ['collecte_le', 'donnee_du', 'fenetre', 'jour', 'maintenant_s', 'nb_passages', 'noms', 'passages', 'perime_apres', 'source', 'source_url', 'uics', 'verifie_le'] ; 78 passages ; formes des numéros : `AAAA99` × 76, `999999-999999` × 2
-- exemple : `{"n": "PIED16", "a": 81480, "d": 81480, "ra": 180, "rd": 240, "v": "1B", "p": 1, "pr": "suburbanRailway", "o": "87001479", "de": "87758755", "s": "87758607"}`
-- exemple : `{"n": "KANE18", "a": 81660, "d": 81660, "rd": 60, "v": "1B", "p": 1, "x": 1, "an": 1, "pr": "suburbanRailway", "o": "87001479", "de": "87758797", "s": "87758607"}`
-- exemple : `{"n": "QIKI86", "a": 81660, "d": 81720, "ra": 60, "rd": 120, "v": "1A", "p": 1, "pr": "suburbanRailway", "o": "87758094", "de": "87754994", "s": "87758607"}`
+**Châtelet-les-Halles (87758607)** : clés de la réponse ['collecte_le', 'donnee_du', 'fenetre', 'jour', 'maintenant_s', 'nb_passages', 'noms', 'passages', 'perime_apres', 'source', 'source_url', 'uics', 'verifie_le'] ; 76 passages ; formes des numéros : `AAAA99` × 74, `999999-999999` × 2
+- exemple : `{"n": "ILTA19", "a": 81960, "d": 82020, "v": "2B", "p": 1, "pr": "suburbanRailway", "o": "87758722", "de": "87271528", "s": "87758607"}`
+- exemple : `{"n": "SOLE20", "a": 82020, "d": 82020, "ra": -60, "rd": 60, "v": "1B", "p": 1, "pr": "suburbanRailway", "o": "87271528", "de": "87758722", "s": "87758607"}`
+- exemple : `{"n": "127500-127501", "a": 82020, "d": 82080, "rd": -60, "v": "4Z", "p": 1, "pr": "suburbanRailway", "o": "87681007", "de": "87276246", "s": "87758607"}`
 - uics : `["87758607"]`
 - noms : `{"87001479": "Aéroport - Charles-de-Gaulle 2 RER", "87271528": "Mitry - Claye", "87276006": "Creil", "87276246": "Goussainville", "87382655": "Cergy le Haut", "87386573": "Poissy", "87681007": "Corbeil-Essonnes", "87754994": "Marne la Vallée - Chessy", "87758011": "La Grande Arche de la Défense", "87758029": "Nanterre Préfecture - RER", "87758052": "Rueil-Malmaison - RER", "87758094": "Saint-Germain-en-Laye", "87758201": "Boissy-Saint-Léger", "87758375": "Torcy", "87758607": "Châtelet les Halles", "87758631": "Denfert Rochereau", "87758722": "Robinson", "87758755": "Antony", "87758797": "Massy - Palaiseau", "87758896": "Saint-Rémy-lès-Chevreuse"}`
 - source : `"SNCF, SIRI Lite estimated timetable (transport.data.gouv.fr, ODbL)"`
 - source_url : `"https://transport.data.gouv.fr/datasets/horaires-sncf"`
-- fenetre : `{"de": 81720, "a": 94320}`
+- fenetre : `{"de": 81960, "a": 94560}`
 - jour : `"2026-12-23"`
-- rapprochements (passage du direct ↔ train prévu à ±90 s) : fin du numéro = fin du numéro de train × 69, même numéro × 68, 4 premières lettres = mission × 68, aucun rapprochement × 9
-    - `PIED16` à 22:38 → ERTE15 / ERTE (B) à 22:38, PIED16 / PIED (B) à 22:38
-    - `KANE18` à 22:41 → QIKI86 / QIKI (A) à 22:42, ETOU17 / ETOU (B) à 22:41, 155900-155901 / ROPO (D) à 22:40
-    - `QIKI86` à 22:42 → QIKI86 / QIKI (A) à 22:42, ETOU17 / ETOU (B) à 22:41, KANE18 / KANE (B) à 22:41
-    - `TAXE91` à 22:44 → BERO77 / BERO (A) à 22:44
+- rapprochements (passage du direct ↔ train prévu à ±90 s) : fin du numéro = fin du numéro de train × 68, 4 premières lettres = mission × 67, même numéro × 67, aucun rapprochement × 8
     - `ILTA19` à 22:47 → ILTA19 / ILTA (B) à 22:47, SOLE20 / SOLE (B) à 22:47, 127500-127501 / FOPA (D) à 22:48
     - `SOLE20` à 22:47 → ILTA19 / ILTA (B) à 22:47, SOLE20 / SOLE (B) à 22:47, 127500-127501 / FOPA (D) à 22:48
     - `127500-127501` à 22:48 → ILTA19 / ILTA (B) à 22:47, SOLE20 / SOLE (B) à 22:47, 127500-127501 / FOPA (D) à 22:48
     - `NANI86` à 22:50 → NANI86 / NANI (A) à 22:50, ZUMO93 / ZUMO (A) à 22:51
+    - `ETOU17` à 22:41 → QIKI86 / QIKI (A) à 22:42, ETOU17 / ETOU (B) à 22:41, 155900-155901 / ROPO (D) à 22:40
+    - `155900-155901` à 22:40 → ETOU17 / ETOU (B) à 22:41, 155900-155901 / ROPO (D) à 22:40, KANE18 / KANE (B) à 22:41
+    - `ZUMO93` à 22:51 → NANI86 / NANI (A) à 22:50, ZUMO93 / ZUMO (A) à 22:51
+    - `QIKI88` à 22:57 → ENNE21 / ENNE (B) à 22:56, JANO24 / JANO (B) à 22:56, QIKI88 / QIKI (A) à 22:57
 
 **Paris-Nord (87271007)** : clés de la réponse ['collecte_le', 'donnee_du', 'fenetre', 'jour', 'maintenant_s', 'nb_passages', 'noms', 'passages', 'perime_apres', 'source', 'source_url', 'uics', 'verifie_le'] ; 1 passages ; formes des numéros : `999999` × 1
 - exemple : `{"n": "848537", "d": 82320, "v": "17", "p": 1, "pr": "regionalRail", "o": "87271007", "de": "87313874", "s": "87271007"}`
@@ -289,22 +284,22 @@ _(durée : 3 s)_
 - noms : `{"87271007": "Paris Nord", "87313874": "Amiens"}`
 - source : `"SNCF, SIRI Lite estimated timetable (transport.data.gouv.fr, ODbL)"`
 - source_url : `"https://transport.data.gouv.fr/datasets/horaires-sncf"`
-- fenetre : `{"de": 81720, "a": 94320}`
+- fenetre : `{"de": 81960, "a": 94560}`
 - jour : `"2026-12-23"`
 - rapprochements (passage du direct ↔ train prévu à ±90 s) : aucun train prévu à ±90 s × 1
     - `848537` à 22:52 → rien
 
-**Cergy-le-Haut (87382655)** : clés de la réponse ['collecte_le', 'donnee_du', 'fenetre', 'jour', 'maintenant_s', 'nb_passages', 'noms', 'passages', 'perime_apres', 'source', 'source_url', 'uics', 'verifie_le'] ; 8 passages ; formes des numéros : `AAAA99` × 8
+**Cergy-le-Haut (87382655)** : clés de la réponse ['collecte_le', 'donnee_du', 'fenetre', 'jour', 'maintenant_s', 'nb_passages', 'noms', 'passages', 'perime_apres', 'source', 'source_url', 'uics', 'verifie_le'] ; 9 passages ; formes des numéros : `AAAA99` × 9
 - exemple : `{"n": "NANI94", "d": 83040, "v": "4", "p": 1, "pr": "suburbanRailway", "o": "87382655", "de": "87758201", "s": "87382655"}`
-- exemple : `{"n": "UZEL89", "a": 83700, "v": "2", "pr": "suburbanRailway", "o": "87758201", "de": "87382655", "s": "87382655"}`
+- exemple : `{"n": "UZEL89", "a": 83700, "v": "2", "p": 1, "pr": "suburbanRailway", "o": "87758201", "de": "87382655", "s": "87382655"}`
 - exemple : `{"n": "OPEN98", "d": 84840, "v": "2", "pr": "suburbanRailway", "o": "87382655", "de": "87758375", "s": "87382655"}`
 - uics : `["87382655"]`
-- noms : `{"87382655": "Cergy le Haut", "87758201": "Boissy-Saint-Léger", "87758375": "Torcy"}`
+- noms : `{"87382655": "Cergy le Haut", "87754994": "Marne la Vallée - Chessy", "87758201": "Boissy-Saint-Léger", "87758375": "Torcy"}`
 - source : `"SNCF, SIRI Lite estimated timetable (transport.data.gouv.fr, ODbL)"`
 - source_url : `"https://transport.data.gouv.fr/datasets/horaires-sncf"`
-- fenetre : `{"de": 81720, "a": 94320}`
+- fenetre : `{"de": 81960, "a": 94560}`
 - jour : `"2026-12-23"`
-- rapprochements (passage du direct ↔ train prévu à ±90 s) : fin du numéro = fin du numéro de train × 8, même numéro × 8, 4 premières lettres = mission × 8
+- rapprochements (passage du direct ↔ train prévu à ±90 s) : fin du numéro = fin du numéro de train × 9, 4 premières lettres = mission × 9, même numéro × 9
     - `NANI94` à 23:04 → NANI94 / NANI (A) à 23:04
     - `UZEL89` à 23:15 → UZEL89 / UZEL (A) à 23:15
     - `OPEN98` à 23:34 → OPEN98 / OPEN (A) à 23:34
@@ -322,9 +317,9 @@ _(durée : 3 s)_
 - noms : `{"87001479": "Aéroport - Charles-de-Gaulle 2 RER", "87271486": "Parc des Expositions", "87271528": "Mitry - Claye", "87758755": "Antony", "87758797": "Massy - Palaiseau", "87758839": "Le Guichet", "87758896": "Saint-Rémy-lès-Chevreuse"}`
 - source : `"SNCF, SIRI Lite estimated timetable (transport.data.gouv.fr, ODbL)"`
 - source_url : `"https://transport.data.gouv.fr/datasets/horaires-sncf"`
-- fenetre : `{"de": 81720, "a": 94320}`
+- fenetre : `{"de": 81960, "a": 94560}`
 - jour : `"2026-12-23"`
-- rapprochements (passage du direct ↔ train prévu à ±90 s) : aucun train prévu à ±90 s × 30, fin du numéro = fin du numéro de train × 7, même numéro × 7, 4 premières lettres = mission × 7
+- rapprochements (passage du direct ↔ train prévu à ±90 s) : aucun train prévu à ±90 s × 30, fin du numéro = fin du numéro de train × 7, 4 premières lettres = mission × 7, même numéro × 7
     - `ENNE29` à 22:57 → ENNE29 / ENNE (B) à 22:57
     - `PIED10` à 22:48 → rien
     - `PIED16` à 23:03 → rien
