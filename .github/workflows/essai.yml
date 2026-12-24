@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 15
     env:
       VLD_ETAT: /tmp/etat
+      VLD_FORCER: "true"      # essai : publie sans attendre le nouveau fichier SNCF
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4

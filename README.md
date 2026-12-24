@@ -7,9 +7,21 @@ Données SNCF (horaires prévus GTFS, temps réel SIRI ET Lite), licence ODbL.
 
 ## Fonctionnement
 
-- `.github/workflows/nuit.yml`, chaque nuit vers 3 h 30 (rattrapages à 4 h 30, 5 h 30 et 6 h 30 si besoin, et un nouvel essai 5 min après un échec) : lance `programme/nuit.py`, qui lit les horaires prévus SNCF
-  (GTFS : trains et cars TER) et publie les fichiers ci-dessous sur la branche `pages`, servie par GitHub Pages à
-  l'adresse https://noktambule65.github.io/voie-libre-donnees/ (lue par Voie libre).
+- `.github/workflows/nuit.yml`, passages à 22 h 13 et 23 h 13 (heure d'hiver), puis à 3 h 23, 4 h 23, 5 h 23,
+  6 h 23, 9 h 17, 12 h 17 et 15 h 17 (GitHub les lance en ce moment avec 5 h 40 à 7 h 30 de retard) : lance
+  `programme/nuit.py`, qui lit les horaires prévus SNCF (GTFS : trains et cars TER) et publie les fichiers ci-dessous
+  sur la branche `pages`, servie par GitHub Pages à l'adresse https://noktambule65.github.io/voie-libre-donnees/
+  (lue par Voie libre).
+  - Le jour J n'est publié qu'avec le nouveau fichier SNCF, refait chaque nuit (il commence à la veille) : un passage
+    qui trouve encore le fichier de la veille ne publie rien. À partir de 15 h, publication de secours avec le fichier
+    de la veille, refaite dès que le nouveau arrive.
+  - Garde-fou : un fichier dont un jour à venir (J+2 et au-delà) a moins de 20 % des trains d'un jour habituel, ou a
+    perdu plus de 10 % de ses trains depuis la publication précédente, n'est pas publié ; la tâche échoue (courriel de
+    GitHub) et la publication précédente reste en ligne.
+  - Lancement à la main : « forcer » publie tout de suite, sans attente ni contrôle ; « essai » télécharge, prépare
+    et contrôle sans rien publier.
+  - `etat.json` note l'empreinte et la première date du fichier SNCF utilisé, si c'était une publication de secours
+    (`"frais":false`) et le nombre de trains par jour.
 - `programme/releve.py` (facultatif, pas lancé pour l'instant) : relevé des voies annoncées (flux SIRI ET Lite), pour
   des statistiques de voies habituelles.
 

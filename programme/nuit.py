@@ -16,9 +16,17 @@
      trafic.json : nombre moyen de trains et cars TER par jour à chaque gare
 3. Publie le tout (et la page de contrôle) en remplaçant la branche « pages » du dépôt.
 
-Options : --sans-publier (prépare seulement, dans le dossier d'état) ; --essai (résume aussi le jour même)
+Quand publier (passages du soir et de la nuit, puis rattrapages) : la SNCF refait son fichier une fois par jour, dans
+la nuit, et le fichier du jour commence à la veille. Le jour J n'est publié qu'avec un fichier renouvelé depuis la
+publication précédente ; sinon, rien n'est publié et le passage suivant réessaie. À partir de 15 h, publication de
+secours avec le fichier de la veille (republiée dès que le nouveau fichier arrive). Garde-fou : un fichier dont les
+jours à venir (J+2 et au-delà) sont presque vides, ou ont perdu plus de 10 % de leurs trains, n'est jamais publié ;
+la publication précédente reste en ligne. VLD_FORCER=true (lancement à la main) : publie sans attendre ni contrôler.
+État de la publication en ligne : <dossier d'état>/precedent.json (copié par la tâche de nuit).
+
+Options : --sans-publier (prépare et contrôle seulement, dans le dossier d'état) ; --essai (résume aussi le jour même)
 """
-import csv, io, json, os, shutil, subprocess, sys, zipfile
+import csv, hashlib, io, json, os, shutil, subprocess, sys, zipfile
 from collections import defaultdict
 from datetime import date, timedelta
 from commun import (DEPOT, ETAT, RACINE, URL_GTFS, JOURS_HORAIRES, JOURS_BRUTS, maintenant, journal,
@@ -48,12 +56,97 @@ def resumer(b, auj, essai=False):
 PRODUITS = {"Train TER": "TER", "Car TER": "Car TER", "INTERCITES": "Intercités", "INTERCITES de nuit": "Intercités de nuit",
             "TramTrain": "Tram-train"}
 
+HEURE_SECOURS = 15   # à partir de 15 h (heure de Paris) : publication de secours, même avec le fichier de la veille
+PERTE_MAX = 0.10     # garde-fou : un jour à venir (J+2 et au-delà) qui perd plus de 10 % de ses trains
+PART_MIN = 0.20      # garde-fou : un jour à venir avec moins de 20 % des trains d'un jour habituel
 
-def horaires(dates):
+
+def fichier_sncf():
+    """Octets du fichier d'horaires SNCF (ou du fichier d'essai VLD_GTFS_FICHIER, sans réseau)."""
+    f = os.environ.get("VLD_GTFS_FICHIER")
+    return open(f, "rb").read() if f else telecharger(URL_GTFS)
+
+
+def debut_fichier(z):
+    """Première date de circulation du fichier SNCF (AAAA-MM-JJ), '' si introuvable. Le fichier refait la nuit du
+    jour J commence à la veille J-1 ; celui de la veille commence à J-2."""
+    lire = lambda n: csv.DictReader(io.TextIOWrapper(z.open(n), encoding="utf-8-sig"))
+    debut = ""
+    if "calendar.txt" in z.namelist():
+        debut = min(((r.get("start_date") or "").strip() for r in lire("calendar.txt")), default="")
+    for r in lire("calendar_dates.txt"):
+        k = (r.get("date") or "").strip()
+        if (r.get("exception_type") or "").strip() == "1" and k and (not debut or k < debut): debut = k
+    return f"{debut[:4]}-{debut[4:6]}-{debut[6:8]}" if len(debut) == 8 and debut.isdigit() else ""
+
+
+def precedente():
+    """État de la publication en ligne (etat.json copié par la tâche de nuit) ; {} s'il n'y en a pas."""
+    try:
+        with open(os.path.join(ETAT, "precedent.json"), encoding="utf-8") as f:
+            p = json.load(f)
+        return p if isinstance(p, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def decider(prec, auj, empreinte, debut, heure, forcer=False):
+    """Publier, attendre ou ne rien faire : (« publier », frais, raison), (« attendre », None, raison) ou
+    (« rien », None, raison). frais : la publication se fait avec le fichier SNCF du jour."""
+    veille = (date.fromisoformat(auj) - timedelta(days=1)).isoformat()
+    deja = str(prec.get("publie", "")).startswith(auj)
+    meme = bool(prec.get("empreinte")) and prec.get("empreinte") == empreinte
+    # fichier plus récent que celui de la publication précédente : il commence à la veille, ou plus tard que l'ancien
+    plus_recent = bool(debut) and (debut >= veille or debut > prec.get("debut_fichier", "9999"))
+    du_jour = (meme and deja and prec.get("frais") is True) or (not meme and plus_recent)
+    if forcer:
+        return "publier", du_jour, "publication demandée à la main (sans attente ni contrôle)"
+    if deja:
+        if prec.get("frais") is False and du_jour:
+            return "publier", True, f"nouveau fichier SNCF après la publication de secours : republication du {auj}"
+        return "rien", None, f"publication du {auj} déjà faite"
+    if du_jour:
+        return "publier", True, f"nouveau fichier SNCF (dates à partir du {debut}) : publication du {auj}"
+    if heure >= HEURE_SECOURS:
+        return "publier", False, (f"fichier SNCF toujours pas renouvelé à {heure} h (dates à partir du {debut or '?'}) : "
+                                  "publication de secours avec le fichier de la veille")
+    return "attendre", None, (f"fichier SNCF pas encore renouvelé (dates à partir du {debut or '?'}"
+                              f"{', même fichier que la publication précédente' if meme else ''}) : publication laissée "
+                              "au passage suivant")
+
+
+def controler(prec, comptes, auj):
+    """Garde-fou contre un fichier SNCF défectueux (tronqué, presque vide…) : raison de refuser, ou None.
+    Contrôle les jours à partir de J+2 seulement : le jour même et le lendemain peuvent changer beaucoup, pour de
+    bonnes raisons (grève, adaptations connues la veille)."""
+    j2 = (date.fromisoformat(auj) + timedelta(days=2)).isoformat()
+    base = sorted(n for d, n in comptes.items() if d >= auj)
+    jours = sorted(d for d in comptes if d >= j2)
+    if not base or not jours: return "aucun jour à venir dans le fichier"
+    habituel = base[len(base) // 2]
+    for d in jours:
+        if comptes[d] < PART_MIN * habituel:
+            return f"le {d} n'a que {comptes[d]} trains, contre {habituel} un jour habituel"
+    avant = prec.get("par_date") if isinstance(prec.get("par_date"), dict) else {}
+    for d in jours:
+        if isinstance(avant.get(d), int) and comptes[d] < (1 - PERTE_MAX) * avant[d]:
+            return f"le {d} passe de {avant[d]} à {comptes[d]} trains depuis la publication précédente"
+    total, total_avant = sum(comptes.values()), prec.get("trains")
+    if not avant and isinstance(total_avant, int) and total < 0.7 * total_avant:
+        return f"{total} trains en tout, contre {total_avant} à la publication précédente"
+    return None
+
+
+def sortie(cle, valeur):
+    """Résultat pour les étapes suivantes de la tâche GitHub (rien en dehors de GitHub)."""
+    f = os.environ.get("GITHUB_OUTPUT")
+    if f:
+        with open(f, "a", encoding="utf-8") as fh: fh.write(f"{cle}={valeur}\n")
+
+
+def horaires(dates, z):
     """Arrêts prévus des trains et cars TER pour chaque date : {date: {num: [[ [uic, arr, dep], … ], …]}},
     noms des gares, numéros des cars TER par date, et codes des simples arrêts de car (sans train)."""
-    f = os.environ.get("VLD_GTFS_FICHIER")          # essai sans réseau
-    z = zipfile.ZipFile(io.BytesIO(open(f, "rb").read() if f else telecharger(URL_GTFS)))
     lire = lambda n: csv.DictReader(io.TextIOWrapper(z.open(n), encoding="utf-8-sig"))
     noms, noms_zone, ferre, routier = {}, {}, set(), set()
     for r in lire("stops.txt"):
@@ -111,10 +204,12 @@ def ecrire(chemin, obj):
     with open(chemin, "w", encoding="utf-8") as f: json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
 
 
-def preparer(b, auj, site):
+def preparer(b, auj, site, z, fichier):
+    """Prépare la publication dans le dossier site ; fichier : empreinte, fraîcheur et début du fichier SNCF (notés
+    dans etat.json pour le passage suivant). Renvoie trains, gares, jours de relevés et trains par date."""
     # la veille aussi : ses trains après minuit (heures au-delà de 24:00) et ses trains de nuit roulent aujourd'hui
     dates = [date.fromisoformat(auj) + timedelta(days=i) for i in range(-1, JOURS_HORAIRES)]
-    par_date, noms, cars, car_seul, produits = horaires(dates)
+    par_date, noms, cars, car_seul, produits = horaires(dates, z)
     nom = lambda u: noms.get(u, u)
     shutil.rmtree(site, ignore_errors=True); os.makedirs(site)
     shutil.copy(os.path.join(RACINE, "site", "index.html"), site)
@@ -161,11 +256,12 @@ def preparer(b, auj, site):
     try:
         with open(os.path.join(ETAT, "dernier_releve.json")) as f: dernier = json.load(f)
     except OSError: pass
+    comptes = {d: len(par_date[d]) for d in sorted(par_date)}
     ecrire(os.path.join(site, "etat.json"), {"publie": maintenant().strftime("%Y-%m-%d %H:%M"), "depuis": service,
                                              "jours_releves": njours, "dernier_releve": dernier,
                                              "trains": ntrains, "gares": len(gares_utiles),
-                                             "dates": sorted(par_date)})
-    return ntrains, len(gares_utiles), njours
+                                             "dates": sorted(par_date), "par_date": comptes, **fichier})
+    return ntrains, len(gares_utiles), njours, comptes
 
 
 def publier(site):
@@ -185,21 +281,43 @@ def publier(site):
 
 def main():
     auj = maintenant().date().isoformat()
+    essai_seul = "--sans-publier" in sys.argv
+    forcer = os.environ.get("VLD_FORCER", "").strip().lower() == "true"
+    prec = precedente()
+    try:
+        brut = fichier_sncf()
+        z = zipfile.ZipFile(io.BytesIO(brut))
+        debut = debut_fichier(z)
+    except Exception as e:
+        journal(f"nuit : fichier SNCF illisible : {e}"); return 1
+    empreinte = hashlib.sha256(brut).hexdigest()[:16]
+    choix, frais, raison = decider(prec, auj, empreinte, debut, maintenant().hour, forcer)
+    journal(f"nuit : {raison}")
+    if choix != "publier" and not essai_seul:
+        sortie("etat", choix); return 0
     b = ouvrir()
     jours = resumer(b, auj, "--essai" in sys.argv)
     site = os.path.join(ETAT, "site")
     try:
-        nt, ng, nj = preparer(b, auj, site)
+        nt, ng, nj, comptes = preparer(b, auj, site, z,
+                                       {"empreinte": empreinte, "frais": bool(frais), "debut_fichier": debut})
     except Exception as e:
         journal(f"nuit : préparation impossible : {e}"); return 1
     finally:
         b.close()
     journal(f"nuit : {len(jours)} jour(s) résumé(s), {nt} trains, {ng} gares, {nj} jours de relevés depuis le service")
-    if "--sans-publier" in sys.argv: return 0
+    defaut = None if forcer else controler(prec, comptes, auj)
+    if defaut:
+        journal(f"nuit : fichier SNCF suspect, rien n'est publié (la publication précédente reste en ligne) : {defaut}")
+        return 2
+    if essai_seul:
+        journal(f"nuit : essai sans publier, contrôles passés (décision normale : {choix})")
+        sortie("etat", "essai"); return 0
     try:
         publier(site); journal("nuit : publié")
     except Exception as e:
         journal(f"nuit : {e}"); return 1
+    sortie("etat", "publie")
     return 0
 
 
