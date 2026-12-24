@@ -291,6 +291,8 @@ def main():
     except Exception as e:
         journal(f"nuit : fichier SNCF illisible : {e}"); return 1
     empreinte = hashlib.sha256(brut).hexdigest()[:16]
+    journal(f"nuit : fichier SNCF de {len(brut) // 1024} Ko, dates à partir du {debut or '?'}, empreinte {empreinte}"
+            + (f" (publication en ligne : {prec.get('publie')}, empreinte {prec.get('empreinte') or 'non notée'})" if prec else ""))
     choix, frais, raison = decider(prec, auj, empreinte, debut, maintenant().hour, forcer)
     journal(f"nuit : {raison}")
     if choix != "publier" and not essai_seul:
@@ -311,6 +313,7 @@ def main():
         journal(f"nuit : fichier SNCF suspect, rien n'est publié (la publication précédente reste en ligne) : {defaut}")
         return 2
     if essai_seul:
+        journal("nuit : trains par jour : " + ", ".join(f"{d[5:]} {n}" for d, n in comptes.items()))
         journal(f"nuit : essai sans publier, contrôles passés (décision normale : {choix})")
         sortie("etat", "essai"); return 0
     try:
