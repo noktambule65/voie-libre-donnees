@@ -1,9 +1,10 @@
 # Chaque soir et chaque nuit : prépare les horaires prévus SNCF (trains et cars TER, de la veille à J+7) et les publie
 # sur la branche « pages », servie par GitHub Pages et lue par Voie libre. Sans relevé des voies (facultatif).
-# La SNCF refait son fichier une fois par jour, dans la nuit : la publication du jour attend ce nouveau fichier. Un
-# passage qui trouve encore le fichier de la veille ne publie rien et laisse la main au suivant ; à partir de 15 h,
-# publication de secours avec le fichier de la veille, refaite dès que le nouveau arrive. Garde-fou : un fichier dont
-# les jours à venir sont presque vides ou amputés n'est jamais publié (la publication précédente reste en ligne).
+# La SNCF refait son fichier une fois par jour, le soir (vers 22 h) : la publication du jour attend ce nouveau
+# fichier. Un passage qui trouve encore le fichier de la veille ne publie rien et laisse la main au suivant ; à partir
+# de 15 h, publication de secours avec le fichier de la veille, refaite dès que le nouveau arrive. Garde-fou : un
+# fichier dont un jour de la période n'a aucun train ni car n'est jamais publié (la publication précédente reste en
+# ligne) ; une forte baisse (grève, intempéries, travaux) est publiée et seulement signalée.
 # En cas d'échec, un nouvel essai 5 minutes plus tard dans la même tâche.
 name: Horaires de la nuit
 on:

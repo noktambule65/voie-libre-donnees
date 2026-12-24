@@ -115,7 +115,9 @@ $('train').addEventListener('keydown',e=>{if(e.key==='Enter')voirTrain();});
     [ETAT,GARES]=await Promise.all([json('etat.json'),json('gares.json')]);
     const r=ETAT.dernier_releve||{};
     $('etat').textContent=`Publié le ${quand(ETAT.publie)} · ${ETAT.trains} trains et cars, ${ETAT.gares} gares et arrêts`
-      +(ETAT.frais===false?' · publication de secours (fichier SNCF de la veille)':'')+(ETAT.jours_releves?` · ${ETAT.jours_releves} jour${ETAT.jours_releves>1?'s':''} de relevés · dernier relevé le ${quand(r.heure)}`:'');
+      +(ETAT.frais===false?' · publication de secours (fichier SNCF de la veille)':'')
+      +(ETAT.baisses&&Object.keys(ETAT.baisses).length?' · forte baisse depuis la publication précédente : '+Object.entries(ETAT.baisses)
+        .map(([d,v])=>d.slice(8)+'/'+d.slice(5,7)+' '+Math.round(100*(v[1]-v[0])/v[0])+' %').join(', '):'')+(ETAT.jours_releves?` · ${ETAT.jours_releves} jour${ETAT.jours_releves>1?'s':''} de relevés · dernier relevé le ${quand(r.heure)}`:'');
     remplirJours($('jourG')); remplirJours($('jourT'));
     let u='87671008'; try{u=localStorage.getItem('vld-gare')||u;}catch(e){}
     voirGare(u);

@@ -16,13 +16,15 @@
      trafic.json : nombre moyen de trains et cars TER par jour à chaque gare
 3. Publie le tout (et la page de contrôle) en remplaçant la branche « pages » du dépôt.
 
-Quand publier (passages du soir et de la nuit, puis rattrapages) : la SNCF refait son fichier une fois par jour, dans
-la nuit, et le fichier du jour commence à la veille. Le jour J n'est publié qu'avec un fichier renouvelé depuis la
-publication précédente ; sinon, rien n'est publié et le passage suivant réessaie. À partir de 15 h, publication de
-secours avec le fichier de la veille (republiée dès que le nouveau fichier arrive). Garde-fou : un fichier dont les
-jours à venir (J+2 et au-delà) sont presque vides, ou ont perdu plus de 10 % de leurs trains, n'est jamais publié ;
-la publication précédente reste en ligne. VLD_FORCER=true (lancement à la main) : publie sans attendre ni contrôler.
-État de la publication en ligne : <dossier d'état>/precedent.json (copié par la tâche de nuit).
+Quand publier (passages du soir et de la nuit, puis rattrapages) : la SNCF refait son fichier une fois par jour, le
+soir (vers 22 h), et le fichier du jour commence à la veille. Le jour J n'est publié qu'avec un fichier renouvelé
+depuis la publication précédente ; sinon, rien n'est publié et le passage suivant réessaie. À partir de 15 h,
+publication de secours avec le fichier de la veille (republiée dès que le nouveau fichier arrive).
+Garde-fou : un fichier dont un jour de la période (aujourd'hui et les 7 jours suivants) n'a aucun train ni car n'est
+jamais publié (fichier qui s'arrête trop tôt ou presque vide) ; la publication précédente reste en ligne. Une baisse,
+même très forte (grève longue, intempéries, travaux), est publiée : elle est seulement signalée dans le journal et sur
+la page de contrôle (« baisses » dans etat.json). VLD_FORCER=true (lancement à la main) : publie sans attendre ni
+contrôler. État de la publication en ligne : <dossier d'état>/precedent.json (copié par la tâche de nuit).
 
 Options : --sans-publier (prépare et contrôle seulement, dans le dossier d'état) ; --essai (résume aussi le jour même)
 """
@@ -57,8 +59,7 @@ PRODUITS = {"Train TER": "TER", "Car TER": "Car TER", "INTERCITES": "Intercités
             "TramTrain": "Tram-train"}
 
 HEURE_SECOURS = 15   # à partir de 15 h (heure de Paris) : publication de secours, même avec le fichier de la veille
-PERTE_MAX = 0.10     # garde-fou : un jour à venir (J+2 et au-delà) qui perd plus de 10 % de ses trains
-PART_MIN = 0.20      # garde-fou : un jour à venir avec moins de 20 % des trains d'un jour habituel
+BAISSE_SIGNALEE = 0.10   # jour qui perd plus de 10 % de ses trains : publié quand même, mais signalé
 
 
 def fichier_sncf():
@@ -115,26 +116,30 @@ def decider(prec, auj, empreinte, debut, heure, forcer=False):
                               "au passage suivant")
 
 
-def controler(prec, comptes, auj):
-    """Garde-fou contre un fichier SNCF défectueux (tronqué, presque vide…) : raison de refuser, ou None.
-    Contrôle les jours à partir de J+2 seulement : le jour même et le lendemain peuvent changer beaucoup, pour de
-    bonnes raisons (grève, adaptations connues la veille)."""
-    j2 = (date.fromisoformat(auj) + timedelta(days=2)).isoformat()
-    base = sorted(n for d, n in comptes.items() if d >= auj)
-    jours = sorted(d for d in comptes if d >= j2)
-    if not base or not jours: return "aucun jour à venir dans le fichier"
-    habituel = base[len(base) // 2]
-    for d in jours:
-        if comptes[d] < PART_MIN * habituel:
-            return f"le {d} n'a que {comptes[d]} trains, contre {habituel} un jour habituel"
-    avant = prec.get("par_date") if isinstance(prec.get("par_date"), dict) else {}
-    for d in jours:
-        if isinstance(avant.get(d), int) and comptes[d] < (1 - PERTE_MAX) * avant[d]:
-            return f"le {d} passe de {avant[d]} à {comptes[d]} trains depuis la publication précédente"
-    total, total_avant = sum(comptes.values()), prec.get("trains")
-    if not avant and isinstance(total_avant, int) and total < 0.7 * total_avant:
-        return f"{total} trains en tout, contre {total_avant} à la publication précédente"
+def controler(comptes, auj):
+    """Garde-fou : raison de refuser le fichier SNCF, ou None. Seul cas refusé : un jour de la période (aujourd'hui et
+    les 7 jours suivants) sans aucun train ni car en France, signe d'un fichier qui s'arrête trop tôt ou presque vide ;
+    même une grève très dure ou une catastrophe régionale laisse des milliers de trains. Une baisse, même très forte,
+    n'est jamais refusée (voir baisses)."""
+    j0 = date.fromisoformat(auj)
+    for i in range(JOURS_HORAIRES):
+        d = (j0 + timedelta(days=i)).isoformat()
+        if not comptes.get(d):
+            return f"aucun train ni car le {d} : fichier SNCF incomplet"
     return None
+
+
+def baisses(prec, comptes, auj):
+    """Jours, à partir d'aujourd'hui, qui ont perdu plus de 10 % de leurs trains depuis la publication précédente :
+    {date: [avant, après]}. Publiés quand même (grève, intempéries, travaux…), seulement signalés."""
+    avant = prec.get("par_date") if isinstance(prec.get("par_date"), dict) else {}
+    return {d: [avant[d], n] for d, n in sorted(comptes.items())
+            if d >= auj and isinstance(avant.get(d), int) and avant[d] > 0 and n < (1 - BAISSE_SIGNALEE) * avant[d]}
+
+
+def texte_baisses(b):
+    """« 28/12 : 9902 → 6100 trains (-38 %) » pour chaque jour en baisse."""
+    return ", ".join(f"{d[8:]}/{d[5:7]} : {a} → {n} trains ({round(100 * (n - a) / a)} %)" for d, (a, n) in b.items())
 
 
 def sortie(cle, valeur):
@@ -308,10 +313,18 @@ def main():
     finally:
         b.close()
     journal(f"nuit : {len(jours)} jour(s) résumé(s), {nt} trains, {ng} gares, {nj} jours de relevés depuis le service")
-    defaut = None if forcer else controler(prec, comptes, auj)
+    defaut = None if forcer else controler(comptes, auj)
     if defaut:
-        journal(f"nuit : fichier SNCF suspect, rien n'est publié (la publication précédente reste en ligne) : {defaut}")
+        journal(f"nuit : fichier SNCF refusé, rien n'est publié (la publication précédente reste en ligne) : {defaut}")
         return 2
+    signal = baisses(prec, comptes, auj)
+    if signal:
+        journal("nuit : forte baisse du nombre de trains, publiée telle quelle (grève, intempéries, travaux ?) : "
+                + texte_baisses(signal))
+        p = os.path.join(site, "etat.json")
+        with open(p, encoding="utf-8") as f: e = json.load(f)
+        e["baisses"] = signal
+        ecrire(p, e)
     if essai_seul:
         journal("nuit : trains par jour : " + ", ".join(f"{d[5:]} {n}" for d, n in comptes.items()))
         journal(f"nuit : essai sans publier, contrôles passés (décision normale : {choix})")
