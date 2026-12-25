@@ -57,7 +57,7 @@ footer{font-size:12px;color:var(--doux);text-align:center;padding:4px 12px 24px}
     <div id="resT"></div>
   </section>
 </main>
-<footer>Données SNCF (horaires prévus et temps réel), licence ODbL. Page de contrôle, sans rapport avec l'appli publiée.</footer>
+<footer>Données SNCF (horaires prévus et temps réel), licence ODbL ; trains Eurostar et Renfe : horaires des opérateurs (transport.data.gouv.fr), Licence Ouverte 2.0. Page de contrôle, sans rapport avec l'appli publiée.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let GARES={}, ETAT=null;
@@ -117,7 +117,7 @@ $('train').addEventListener('keydown',e=>{if(e.key==='Enter')voirTrain();});
     $('etat').textContent=`Publié le ${quand(ETAT.publie)} · ${ETAT.trains} trains et cars, ${ETAT.gares} gares et arrêts`
       +(ETAT.frais===false?' · publication de secours (fichier SNCF de la veille)':'')
       +(ETAT.baisses&&Object.keys(ETAT.baisses).length?' · forte baisse depuis la publication précédente : '+Object.entries(ETAT.baisses)
-        .map(([d,v])=>d.slice(8)+'/'+d.slice(5,7)+' '+Math.round(100*(v[1]-v[0])/v[0])+' %').join(', '):'')+(ETAT.jours_releves?` · ${ETAT.jours_releves} jour${ETAT.jours_releves>1?'s':''} de relevés · dernier relevé le ${quand(r.heure)}`:'');
+        .map(([d,v])=>d.slice(8)+'/'+d.slice(5,7)+' '+Math.round(100*(v[1]-v[0])/v[0])+' %').join(', '):'')+(ETAT.etrangers&&Object.keys(ETAT.etrangers).length?' · '+Object.values(ETAT.etrangers).map(x=>x.erreur?x.nom+' absent ('+x.erreur+')':x.nom+' : '+((x.par_date||{})[String(ETAT.publie||'').slice(0,10)]||0)+' trains aujourd’hui'+(x.maj?' (fichier du '+x.maj.slice(8)+'/'+x.maj.slice(5,7)+')':'')).join(', '):'')+(ETAT.jours_releves?` · ${ETAT.jours_releves} jour${ETAT.jours_releves>1?'s':''} de relevés · dernier relevé le ${quand(r.heure)}`:'');
     remplirJours($('jourG')); remplirJours($('jourT'));
     let u='87671008'; try{u=localStorage.getItem('vld-gare')||u;}catch(e){}
     voirGare(u);

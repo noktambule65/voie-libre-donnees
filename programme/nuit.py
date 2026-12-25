@@ -3,8 +3,9 @@
 
 1. Résume les relevés de voies des jours passés en statistiques par gare et par train
    (depuis le dernier changement de service, 2e dimanche de décembre).
-2. Lit les horaires prévus SNCF (GTFS, environ 5 Mo : trains et cars TER) et prépare, pour la veille (trains après
-   minuit, trains de nuit), aujourd'hui et les 7 jours suivants (format 2, lu par Voie libre) :
+2. Lit les horaires prévus SNCF (GTFS, environ 5 Mo : trains et cars TER), y ajoute les trains internationaux absents
+   du fichier SNCF (Eurostar, Renfe : etrangers.py, jamais bloquant) et prépare, pour la veille (trains après minuit,
+   trains de nuit), aujourd'hui et les 7 jours suivants (format 2, lu par Voie libre) :
      t/<date>/<numéro sans ses 2 derniers chiffres>.json :
         {"v":2, "n":{numéro:[[ [code UIC, arrivée, départ], … ], …]}, "c":[numéros des cars TER],
          "p":{numéro: type (« TER », « Car TER », « TGV INOUI », « Intercités »…)},
@@ -34,6 +35,7 @@ from datetime import date, timedelta
 from commun import (DEPOT, ETAT, RACINE, URL_GTFS, JOURS_HORAIRES, JOURS_BRUTS, maintenant, journal,
                     telecharger, uic, numero, cle_fichier, debut_service, jeton, masquer)
 from releve import ouvrir
+from etrangers import ajouter as ajouter_etrangers
 
 
 def resumer(b, auj, essai=False):
@@ -215,6 +217,10 @@ def preparer(b, auj, site, z, fichier):
     # la veille aussi : ses trains après minuit (heures au-delà de 24:00) et ses trains de nuit roulent aujourd'hui
     dates = [date.fromisoformat(auj) + timedelta(days=i) for i in range(-1, JOURS_HORAIRES)]
     par_date, noms, cars, car_seul, produits = horaires(dates, z)
+    # garde-fous de la nuit (jour vide, fortes baisses) : trains SNCF seuls, comptés avant les trains internationaux
+    comptes = {d: len(par_date[d]) for d in sorted(par_date)}
+    # trains internationaux absents du fichier SNCF (Eurostar, Renfe) : une source en échec est laissée de côté
+    etrangers = ajouter_etrangers(dates, z, par_date, noms, produits)
     nom = lambda u: noms.get(u, u)
     shutil.rmtree(site, ignore_errors=True); os.makedirs(site)
     shutil.copy(os.path.join(RACINE, "site", "index.html"), site)
@@ -244,7 +250,8 @@ def preparer(b, auj, site, z, fichier):
     for u, num, v, n in b.execute("SELECT uic, num, voie, n FROM stats WHERE service = ?", (service,)):
         voies[u][num][v] = n
     njours = b.execute("SELECT COUNT(*) FROM jours_resumes WHERE jour >= ?", (service,)).fetchone()[0]
-    gares_utiles = set(passages) | set(voies)
+    # gares à code UIC seulement : les gares étrangères hors du fichier SNCF (« eurostar:… ») n'ont pas de tableau
+    gares_utiles = {u for u in set(passages) | set(voies) if u.isdigit()}
     for u in gares_utiles:
         p = {d: sorted(L, key=lambda x: (x[1] or x[0], x[2])) for d, L in sorted(passages.get(u, {}).items())}
         bouts = sorted({x[k] for L in p.values() for x in L for k in (3, 4)})
@@ -256,16 +263,16 @@ def preparer(b, auj, site, z, fichier):
     # suivants publiés, sans la veille) ; sert à l'appli pour mettre en tête les gares les plus desservies autour de toi
     jours_t = sorted(par_date)[1:] or sorted(par_date)
     ecrire(os.path.join(site, "trafic.json"), {"v": 1, "maj": auj, "t": {
-        u: round(sum(len(passages[u].get(d, [])) for d in jours_t) / len(jours_t)) for u in sorted(passages)}})
+        u: round(sum(len(passages[u].get(d, [])) for d in jours_t) / len(jours_t)) for u in sorted(passages) if u.isdigit()}})
     dernier = {}
     try:
         with open(os.path.join(ETAT, "dernier_releve.json")) as f: dernier = json.load(f)
     except OSError: pass
-    comptes = {d: len(par_date[d]) for d in sorted(par_date)}
     ecrire(os.path.join(site, "etat.json"), {"publie": maintenant().strftime("%Y-%m-%d %H:%M"), "depuis": service,
                                              "jours_releves": njours, "dernier_releve": dernier,
                                              "trains": ntrains, "gares": len(gares_utiles),
-                                             "dates": sorted(par_date), "par_date": comptes, **fichier})
+                                             "dates": sorted(par_date), "par_date": comptes, **fichier,
+                                             "etrangers": etrangers})
     return ntrains, len(gares_utiles), njours, comptes
 
 
