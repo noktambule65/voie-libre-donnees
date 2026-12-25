@@ -9,6 +9,8 @@ Ouverte 2.0 (réutilisation libre en citant la source et sa date de mise à jour
 - Gares rattachées aux gares du fichier SNCF (leur code UIC et leur nom) : à moins de 400 m, ou de même nom à moins
   de 3 km. Les autres (Londres, Amsterdam, Madrid…) prennent un code propre à la source (« eurostar:… ») et gardent
   leur nom : elles figurent dans le parcours des trains, sans tableau à elles.
+- Tronçons retirés : Renfe publie, en plus du trajet complet d'un train, ses tronçons (mêmes gares aux mêmes heures),
+  qui le doubleraient dans les tableaux ; seul le parcours le plus long est gardé.
 - Heures à l'heure locale de chaque gare (Londres : une heure de moins que Paris).
 - Arrêt où l'on peut seulement monter : sans arrivée ; seulement descendre : sans départ ; ni l'un ni l'autre (simple
   passage) : retiré.
@@ -198,6 +200,22 @@ def lire_source(src, z, dates, G, S):
     return P, noms, det
 
 
+def meme_arret(x, y):
+    """Même arrêt dans deux parcours : même gare, et mêmes heures là où les deux en ont une (au moins une)."""
+    eg = [(a, b) for a, b in ((x[1], y[1]), (x[2], y[2])) if a and b]
+    return x[0] == y[0] and bool(eg) and all(a == b for a, b in eg)
+
+
+def sans_troncons(parcours):
+    """Parcours d'un numéro le même jour, sans ceux dont chaque arrêt est déjà dans un autre : Renfe publie, en plus
+    du trajet complet (Madrid → Marseille), ses tronçons (Figueres → Marseille), qui doubleraient le train dans les
+    tableaux. Le plus long d'abord ; deux parcours qui ne se recouvrent pas (autre train du même numéro) restent."""
+    garde = []
+    for r in sorted(parcours, key=len, reverse=True):
+        if not any(all(any(meme_arret(x, y) for y in k) for x in r) for k in garde): garde.append(r)
+    return garde
+
+
 def catalogue(src):
     """Adresses des fichiers GTFS du jeu de données d'après le catalogue de transport.data.gouv.fr (le plus récent
     d'abord : fin de validité, puis mise à jour)."""
@@ -232,17 +250,19 @@ def une_source(src, dates, G, S, par_date, noms, produits):
         raisons.append("aucun train dans la période")
     else:
         raise RuntimeError("; ".join(raisons) or "aucun fichier")
-    ajoutes, pris = defaultdict(int), 0
+    ajoutes, pris, troncons = defaultdict(int), 0, 0
     for d in sorted(P):
         for n, Ls in P[d].items():
             if n in par_date[d]: pris += 1; continue   # numéro déjà pris ce jour-là : le fichier SNCF fait foi
-            Ls.sort(key=lambda L: L[0][2] or L[0][1]); par_date[d][n] = Ls; produits[d][n] = src["type"]; ajoutes[d] += 1
+            garde = sans_troncons(Ls); troncons += len(Ls) - len(garde)
+            garde.sort(key=lambda L: L[0][2] or L[0][1]); par_date[d][n] = garde; produits[d][n] = src["type"]; ajoutes[d] += 1
     for c, nm in N.items(): noms.setdefault(c, nm)
     et = det["gares_etrangeres"]
     journal(f"nuit : {src['nom']} : {sum(ajoutes.values())} trains ajoutés ("
             + ", ".join(f"{d[5:]} {ajoutes.get(d, 0)}" for d in sorted(P)) + f"), {det['gares_fr']} gares en France, "
             + f"{len(et)} gares hors du fichier SNCF ({', '.join(et[:8])}{'…' if len(et) > 8 else ''}), "
             + f"{det['hors_france']} trains sans arrêt en France écartés, {pris} numéros déjà pris (non ajoutés), "
+            + f"{troncons} tronçons d'un trajet déjà compté retirés, "
             + f"{det['passages_retires']} simples passages retirés, {det['heures_locales']} heures à l'heure locale"
             + (f" ; fichier du {maj}" if maj else "") + (f" ; {url}" if url != src["url"] else ""))
     return {"nom": src["nom"], "type": src["type"], "par_date": dict(sorted(ajoutes.items())), "maj": maj,

@@ -31,7 +31,8 @@ transport.data.gouv.fr, Licence Ouverte 2.0 (date de chaque fichier notée dans 
     aux gares du fichier SNCF (à moins de 400 m, ou de même nom à moins de 3 km) ; les autres (Londres, Amsterdam,
     Madrid…) prennent un code `eurostar:…` ou `renfe:…`, sans tableau à elles. Heures à l'heure locale de chaque gare
     (Londres : une heure de moins que Paris) ; arrêt où l'on peut seulement monter : sans arrivée, seulement
-    descendre : sans départ.
+    descendre : sans départ. Les tronçons qu'une source publie en plus du trajet complet d'un train (Renfe : Figueres → Marseille en plus de
+    Madrid → Marseille) sont retirés, pour ne pas le doubler dans les tableaux.
   - `etat.json` note l'empreinte et la première date du fichier SNCF utilisé, si c'était une publication de secours
     (`"frais":false`), le nombre de trains SNCF par jour (seuls comptés par les garde-fous), les fortes baisses
     (`"baisses"`) et, pour chaque source internationale, les trains ajoutés par jour, la date de son fichier ou la
