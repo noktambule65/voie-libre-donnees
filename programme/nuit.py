@@ -151,6 +151,21 @@ def sortie(cle, valeur):
         with open(f, "a", encoding="utf-8") as fh: fh.write(f"{cle}={valeur}\n")
 
 
+def noter(texte):
+    """Décision de ce passage, en une ligne : la tâche GitHub l'affiche dans le nom de sa dernière étape, que la page de
+    contrôle lit sur l'API publique de GitHub (le dernier essai du passage l'emporte)."""
+    sortie("note", " ".join(str(texte).split())[:200])
+
+
+def resume_etrangers(site, auj):
+    """« Eurostar 95, Renfe 4 » (trains du jour) ou « Eurostar absent », d'après etat.json du site préparé."""
+    try:
+        with open(os.path.join(site, "etat.json"), encoding="utf-8") as f: E = json.load(f).get("etrangers") or {}
+    except (OSError, ValueError): return ""
+    return ", ".join(f"{x.get('nom')} absent" if x.get("erreur") else f"{x.get('nom')} {(x.get('par_date') or {}).get(auj, 0)}"
+                     for x in E.values())
+
+
 def horaires(dates, z):
     """Arrêts prévus des trains et cars TER pour chaque date : {date: {num: [[ [uic, arr, dep], … ], …]}},
     noms des gares, numéros des cars TER par date, et codes des simples arrêts de car (sans train)."""
@@ -301,13 +316,14 @@ def main():
         z = zipfile.ZipFile(io.BytesIO(brut))
         debut = debut_fichier(z)
     except Exception as e:
-        journal(f"nuit : fichier SNCF illisible : {e}"); return 1
+        journal(f"nuit : fichier SNCF illisible : {e}"); noter(f"échec : fichier SNCF illisible ({e})"); return 1
     empreinte = hashlib.sha256(brut).hexdigest()[:16]
     journal(f"nuit : fichier SNCF de {len(brut) // 1024} Ko, dates à partir du {debut or '?'}, empreinte {empreinte}"
             + (f" (publication en ligne : {prec.get('publie')}, empreinte {prec.get('empreinte') or 'non notée'})" if prec else ""))
     choix, frais, raison = decider(prec, auj, empreinte, debut, maintenant().hour, forcer)
     journal(f"nuit : {raison}")
     if choix != "publier" and not essai_seul:
+        noter(("rien à faire : " if choix == "rien" else "en attente : ") + raison)
         sortie("etat", choix); return 0
     b = ouvrir()
     jours = resumer(b, auj, "--essai" in sys.argv)
@@ -316,13 +332,14 @@ def main():
         nt, ng, nj, comptes = preparer(b, auj, site, z,
                                        {"empreinte": empreinte, "frais": bool(frais), "debut_fichier": debut})
     except Exception as e:
-        journal(f"nuit : préparation impossible : {e}"); return 1
+        journal(f"nuit : préparation impossible : {e}"); noter(f"échec : préparation impossible ({e})"); return 1
     finally:
         b.close()
     journal(f"nuit : {len(jours)} jour(s) résumé(s), {nt} trains, {ng} gares, {nj} jours de relevés depuis le service")
     defaut = None if forcer else controler(comptes, auj)
     if defaut:
         journal(f"nuit : fichier SNCF refusé, rien n'est publié (la publication précédente reste en ligne) : {defaut}")
+        noter(f"refusé par les garde-fous : {defaut} (la publication précédente reste en ligne)")
         return 2
     signal = baisses(prec, comptes, auj)
     if signal:
@@ -335,11 +352,18 @@ def main():
     if essai_seul:
         journal("nuit : trains par jour : " + ", ".join(f"{d[5:]} {n}" for d, n in comptes.items()))
         journal(f"nuit : essai sans publier, contrôles passés (décision normale : {choix})")
+        etr = resume_etrangers(site, auj)
+        noter(f"essai sans publier, contrôles passés (décision normale : {choix}) · {comptes.get(auj, 0)} trains SNCF aujourd’hui"
+              + (f" · {etr}" if etr else ""))
         sortie("etat", "essai"); return 0
     try:
         publier(site); journal("nuit : publié")
     except Exception as e:
-        journal(f"nuit : {e}"); return 1
+        journal(f"nuit : {e}"); noter(f"échec de la publication ({e})"); return 1
+    etr = resume_etrangers(site, auj)
+    noter("publié" + (" à la main" if forcer else "") + ("" if frais else " (secours : fichier SNCF de la veille)")
+          + f" · {comptes.get(auj, 0)} trains SNCF aujourd’hui" + (f" · {etr}" if etr else "")
+          + (" · forte baisse signalée" if signal else ""))
     sortie("etat", "publie")
     return 0
 
