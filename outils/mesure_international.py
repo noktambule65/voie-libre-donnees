@@ -37,7 +37,7 @@ LOCAUX = dict(x.split("=", 1) for x in os.environ.get("VLD_INT_FICHIERS", "").sp
 
 auj = maintenant().date(); J = auj.isoformat()
 DATES = [auj + timedelta(days=i) for i in range(-1, 8)]
-L = ["# Trains internationaux absents du fichier SNCF : mesure n° 1", "",
+L = ["# Trains internationaux absents du fichier SNCF : mesure n° 2", "",
      f"Mesuré le {maintenant():%Y-%m-%d %H:%M} (heure de Paris), sans rien publier. Jour étudié : {J}."]
 court = lambda v, n=90: (str(v) if len(str(v)) <= n else str(v)[:n] + "…")
 forme = lambda s: re.sub(r"[A-Z]", "A", re.sub(r"[a-z]", "a", re.sub(r"\d", "9", s or "")))
@@ -66,7 +66,8 @@ def charger(url):
 
 def tableau(z, nom):
     if nom not in z.namelist(): return []
-    return list(csv.DictReader(io.TextIOWrapper(z.open(nom), encoding="utf-8-sig")))
+    return [{(k or "").strip(): (v or "").strip() for k, v in r.items()}
+            for r in csv.DictReader(io.TextIOWrapper(z.open(nom), encoding="utf-8-sig"))]
 
 
 def distance(a, b):
@@ -204,9 +205,22 @@ def analyser(cle, nom, z, taille, titre):
     L.append(f"- lignes : {len(routes)} · " + "; ".join(court(f"{r.get('route_short_name') or ''} {r.get('route_long_name') or ''}".strip(), 50)
                                                        for r in list(routes.values())[:8]))
     trips = tableau(z, "trips.txt"); S = actifs(z)
-    L.append(f"- trajets : {len(trips)} ; forme des numéros (trip_short_name) : " +
-             ", ".join(f"`{a}` × {b}" for a, b in Counter(forme(t.get("trip_short_name") or "") for t in trips).most_common(6)))
-    L.append(f"- exemples : " + "; ".join(f"`{t.get('trip_short_name')}` → {court(t.get('trip_headsign'), 30)} (id `{court(t.get('trip_id'), 40)}`)" for t in trips[:4]))
+    L.append(f"- colonnes de trips.txt : `{', '.join(trips[0].keys()) if trips else '—'}` ; premier trajet : `{court(json.dumps(trips[0], ensure_ascii=False), 300) if trips else '—'}`")
+    if routes: L.append(f"- première ligne : `{court(json.dumps(next(iter(routes.values())), ensure_ascii=False), 300)}`")
+    ORIGINE = Counter()
+    for t in trips:
+        n = numero(t.get("trip_short_name") or ""); o = "trip_short_name"
+        if not n:
+            r = routes.get(t.get("route_id")) or {}
+            m = re.search(r"\d{3,6}", r.get("route_short_name") or "") ; o = "route_short_name"
+            if not m: m = re.search(r"(?<!\d)\d{3,6}(?!\d)", t.get("trip_headsign") or ""); o = "trip_headsign"
+            n = numero(m.group(0)) if m else ""
+            if not n: o = "aucun"
+        t["_num"] = n; ORIGINE[o] += 1
+    L.append("- numéro de train pris dans : " + ", ".join(f"{k} × {v}" for k, v in ORIGINE.most_common()))
+    L.append(f"- trajets : {len(trips)} ; forme des numéros : " +
+             ", ".join(f"`{a}` × {b}" for a, b in Counter(forme(t["_num"]) for t in trips).most_common(6)))
+    L.append(f"- exemples : " + "; ".join(f"`{t['_num']}` → {court(t.get('trip_headsign'), 30)} (id `{court(t.get('trip_id'), 40)}`)" for t in trips[:4]))
     par_jour = Counter(d for t in trips for d in S.get(t.get("service_id"), ()))
     L.append("- trains par jour : " + ", ".join(f"{d.isoformat()[5:]} {par_jour.get(d.isoformat(), 0)}" for d in DATES))
     # gares : rapprochées des gares du fichier SNCF par leurs coordonnées
@@ -219,8 +233,15 @@ def analyser(cle, nom, z, taille, titre):
         except (KeyError, ValueError, TypeError): continue
         code8 = next((m for v in s.values() for m in re.findall(r"(?<!\d)(\d{8})(?!\d)", str(v or ""))), "")
         best = min(((distance(pos, g[1]), u) for u, g in GARES.items()), default=(1e9, ""))
-        if best[0] <= 400: corres[sid] = (best[1], round(best[0]), code8)
+        if best[0] <= 400: corres[sid] = (best[1], round(best[0]), code8); continue
+        nn = simple(s.get("stop_name"))
+        if not SIMPLES: SIMPLES.update({u: simple(g[0]) for u, g in GARES.items()})
+        proche = min(((distance(pos, GARES[u][1]), u) for u, sg in SIMPLES.items()
+                      if len(nn) >= 4 and len(sg) >= 4 and (nn in sg or sg in nn)), default=(1e9, ""))
+        if proche[0] <= 3000: corres[sid] = (proche[1], round(proche[0]), code8); PAR_NOM.append((s.get("stop_name"), GARES[proche[1]][0], round(proche[0])))
         else: sans.append((s.get("stop_name"), sid, code8, pos))
+    if PAR_NOM: L.append("- rapprochés par le nom (à moins de 3 km) : " + ", ".join(f"{a} → {b} ({d} m)" for a, b, d in sorted(set(PAR_NOM))[:20]))
+    PAR_NOM.clear()
     fr = sorted({u for u, _, _ in corres.values()})
     L.append(f"- arrêts rapprochés d'une gare du fichier SNCF (moins de 400 m) : {len(corres)}, soit {len(fr)} gares : " +
              ", ".join(f"{GARES[u][0]} ({u})" for u in fr[:40]))
@@ -233,7 +254,7 @@ def analyser(cle, nom, z, taille, titre):
     for x in tableau(z, "stop_times.txt"): st[x.get("trip_id")].append(x)
     passages = defaultdict(list)     # (UIC, date) → [(heure, numéro)]
     for t in trips:
-        n = numero(t.get("trip_short_name") or "")
+        n = t["_num"]
         for d in S.get(t.get("service_id"), ()):
             for x in st.get(t.get("trip_id"), ()):
                 c = corres.get(x.get("stop_id"))
@@ -244,14 +265,14 @@ def analyser(cle, nom, z, taille, titre):
     for (u, d), P in passages.items():
         tot[d] += len(P)
         if d == J or d == DATES[4].isoformat(): par_gare[(u, d)] += len(P)
-    L.append("- passages dans les gares françaises : " + ", ".join(f"{d.isoformat()[5:]} {tot.get(d.isoformat(), 0)}" for d in DATES))
+    L.append("- passages dans les gares du fichier SNCF : " + ", ".join(f"{d.isoformat()[5:]} {tot.get(d.isoformat(), 0)}" for d in DATES))
     jour_type = DATES[4].isoformat()
     L.append(f"- par gare le {jour_type} : " + ", ".join(f"{GARES[u][0]} {c}" for (u, d), c in sorted(par_gare.items(), key=lambda x: -x[1]) if d == jour_type))
     meme = Counter(); num_pris = Counter()
     for d in DATES:
         k = d.isoformat()
         for t in trips:
-            if k in S.get(t.get("service_id"), ()) and numero(t.get("trip_short_name") or "") in NUMS_SNCF.get(k, ()): num_pris[k] += 1
+            if t["_num"] and k in S.get(t.get("service_id"), ()) and t["_num"] in NUMS_SNCF.get(k, ()): num_pris[k] += 1
     if not SANS_RESEAU:
         for u in fr[:25]:
             try: o = json.loads(telecharger(SITE + f"g/{u}.json", essais=1))
@@ -267,6 +288,9 @@ def analyser(cle, nom, z, taille, titre):
 
 
 PASSAGES = {}
+PAR_NOM = []
+SIMPLES = {}
+simple = lambda t: re.sub(r"[^a-z]", "", __import__("unicodedata").normalize("NFKD", str(t or "").lower()).encode("ascii", "ignore").decode())
 
 
 def p_direct():
@@ -281,7 +305,7 @@ def p_direct():
             L.append(f"- {nom} : direct illisible ({e})"); continue
         vus = Counter(); attendus = Counter()
         for cle, passages in PASSAGES.items():
-            prevus = passages.get((code, J), [])
+            prevus = [(h, n) for h, n in passages.get((code, J), []) if n]
             for h, n in prevus:
                 ecart = [p for p in P if numero(str(p.get("n", ""))) == n]
                 if ecart: vus[cle] += 1
