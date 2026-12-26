@@ -19,8 +19,9 @@
 
 Quand publier (passages du soir et de la nuit, puis rattrapages) : la SNCF refait son fichier une fois par jour, le
 soir (vers 22 h), et le fichier du jour commence à la veille. Le jour J n'est publié qu'avec un fichier renouvelé
-depuis la publication précédente ; sinon, rien n'est publié et le passage suivant réessaie. À partir de 15 h,
-publication de secours avec le fichier de la veille (republiée dès que le nouveau fichier arrive).
+depuis la publication précédente (ou avec le fichier du jour déjà publié la veille au soir, à la main ou après un
+secours) ; sinon, rien n'est publié et le passage suivant réessaie. À partir de 15 h, publication de secours avec le
+fichier de la veille (republiée dès que le nouveau fichier arrive).
 Garde-fou : un fichier dont un jour de la période (aujourd'hui et les 7 jours suivants) n'a aucun train ni car n'est
 jamais publié (fichier qui s'arrête trop tôt ou presque vide) ; la publication précédente reste en ligne. Une baisse,
 même très forte (grève longue, intempéries, travaux), est publiée : elle est seulement signalée dans le journal et sur
@@ -101,7 +102,10 @@ def decider(prec, auj, empreinte, debut, heure, forcer=False):
     meme = bool(prec.get("empreinte")) and prec.get("empreinte") == empreinte
     # fichier plus récent que celui de la publication précédente : il commence à la veille, ou plus tard que l'ancien
     plus_recent = bool(debut) and (debut >= veille or debut > prec.get("debut_fichier", "9999"))
-    du_jour = (meme and deja and prec.get("frais") is True) or (not meme and plus_recent)
+    # même fichier que la publication précédente, faite un autre jour, mais qui commence à la veille : c'est le fichier
+    # du jour, déjà publié la veille au soir (publication à la main, ou republication après un secours)
+    deja_du_jour = meme and not deja and bool(debut) and debut >= veille
+    du_jour = (meme and deja and prec.get("frais") is True) or (not meme and plus_recent) or deja_du_jour
     if forcer:
         return "publier", du_jour, "publication demandée à la main (sans attente ni contrôle)"
     if deja:
@@ -109,6 +113,8 @@ def decider(prec, auj, empreinte, debut, heure, forcer=False):
             return "publier", True, f"nouveau fichier SNCF après la publication de secours : republication du {auj}"
         return "rien", None, f"publication du {auj} déjà faite"
     if du_jour:
+        if deja_du_jour:
+            return "publier", True, f"fichier SNCF du jour (dates à partir du {debut}), déjà publié la veille au soir : publication du {auj}"
         return "publier", True, f"nouveau fichier SNCF (dates à partir du {debut}) : publication du {auj}"
     if heure >= HEURE_SECOURS:
         return "publier", False, (f"fichier SNCF toujours pas renouvelé à {heure} h (dates à partir du {debut or '?'}) : "
