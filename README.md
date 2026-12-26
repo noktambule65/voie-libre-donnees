@@ -27,7 +27,7 @@ Intermétropole (Marseille–Toulon–Nice), publiés par les opérateurs sur tr
     et contrôle sans rien publier.
   - Trains d'autres opérateurs (`programme/etrangers.py`) : Eurostar, Renfe et ZOU ! (Transdev) sont lus chaque nuit
     et ajoutés aux horaires SNCF. Une source prête mais pas encore activée (`"actif": False`) n'est lue que par les
-    essais sans publier (ZOU ! : en attente de la version 1.369 de l'appli, qui cite Transdev). Une source injoignable, illisible ou sans train dans la période est laissée de côté (journal, `etat.json`) :
+    essais sans publier (ZOU ! : activée avec la version 1.369 de l'appli, qui cite Transdev). Une source injoignable, illisible ou sans train dans la période est laissée de côté (journal, `etat.json`) :
     elle n'empêche jamais la publication. Seuls les trains qui s'arrêtent en France sont gardés ; un numéro déjà
     présent le même jour dans le fichier SNCF n'est pas ajouté (le fichier SNCF fait foi). Leurs gares sont rattachées
     aux gares du fichier SNCF (à moins de 400 m, ou de même nom à moins de 3 km) ; les autres (Londres, Amsterdam,

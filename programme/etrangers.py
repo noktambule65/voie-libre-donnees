@@ -5,8 +5,9 @@ Horaires publiés par les opérateurs sur transport.data.gouv.fr, sous Licence O
 citant la source et sa date de mise à jour, notées dans etat.json).
 
 - Source prête mais pas encore activée (« actif »: False) : laissée de côté par les publications, lue seulement par
-  les essais sans publier (pour la vérifier avec les vraies données avant de l'activer). ZOU ! attend la version 1.369
-  de l'appli, la première qui cite Transdev comme source de ces trains (les versions d'avant citeraient la SNCF).
+  les essais sans publier (pour la vérifier avec les vraies données avant de l'activer). ZOU ! : activée le 26/12/2026
+  avec la version 1.369 de l'appli, la première qui cite Transdev comme source de ces trains (les versions d'avant
+  les affichent aussi, avec « Horaires prévus SNCF (ODbL) », comme les Eurostar et les AVE).
 
 - Une source injoignable, illisible ou sans train dans la période est laissée de côté (journal, etat.json) : elle
   n'empêche jamais la publication des horaires SNCF. Les garde-fous de la nuit comptent les trains SNCF seuls.
@@ -36,7 +37,7 @@ SOURCES = [
     {"cle": "renfe", "nom": "Renfe", "type": "AVE", "jeu": "horaires-ave-espagne-france",
      "url": "https://www.data.gouv.fr/api/1/datasets/r/eae0fa46-087a-4018-ada9-d8add124e635"},
     # Marseille–Nice : numéros 174xx, 9 gares ; le reste de ZOU ! (trains SNCF) est déjà dans le fichier SNCF
-    {"cle": "zou", "nom": "ZOU ! Transdev", "type": "ZOU !", "jeu": "zou", "actif": False,
+    {"cle": "zou", "nom": "ZOU ! Transdev", "type": "ZOU !", "jeu": "zou",
      "url": "https://www.data.gouv.fr/api/1/datasets/r/764d6d5b-d04e-4aa7-94b7-f8b2274d2964"},
 ]
 PROCHE, PAR_NOM = 400, 3000   # mètres : même gare par la position, ou par le nom
