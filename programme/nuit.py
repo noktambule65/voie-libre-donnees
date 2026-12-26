@@ -3,9 +3,9 @@
 
 1. Résume les relevés de voies des jours passés en statistiques par gare et par train
    (depuis le dernier changement de service, 2e dimanche de décembre).
-2. Lit les horaires prévus SNCF (GTFS, environ 5 Mo : trains et cars TER), y ajoute les trains internationaux absents
-   du fichier SNCF (Eurostar, Renfe : etrangers.py, jamais bloquant) et prépare, pour la veille (trains après minuit,
-   trains de nuit), aujourd'hui et les 7 jours suivants (format 2, lu par Voie libre) :
+2. Lit les horaires prévus SNCF (GTFS, environ 5 Mo : trains et cars TER), y ajoute les trains d'autres opérateurs
+   absents du fichier SNCF (Eurostar, Renfe, ZOU ! de Transdev : etrangers.py, jamais bloquant) et prépare, pour la
+   veille (trains après minuit, trains de nuit), aujourd'hui et les 7 jours suivants (format 2, lu par Voie libre) :
      t/<date>/<numéro sans ses 2 derniers chiffres>.json :
         {"v":2, "n":{numéro:[[ [code UIC, arrivée, départ], … ], …]}, "c":[numéros des cars TER],
          "p":{numéro: type (« TER », « Car TER », « TGV INOUI », « Intercités »…)},
@@ -226,16 +226,17 @@ def ecrire(chemin, obj):
     with open(chemin, "w", encoding="utf-8") as f: json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
 
 
-def preparer(b, auj, site, z, fichier):
+def preparer(b, auj, site, z, fichier, toutes=False):
     """Prépare la publication dans le dossier site ; fichier : empreinte, fraîcheur et début du fichier SNCF (notés
-    dans etat.json pour le passage suivant). Renvoie trains, gares, jours de relevés et trains par date."""
+    dans etat.json pour le passage suivant). toutes : avec les sources d'autres opérateurs pas encore activées (essai
+    sans publier). Renvoie trains, gares, jours de relevés et trains par date."""
     # la veille aussi : ses trains après minuit (heures au-delà de 24:00) et ses trains de nuit roulent aujourd'hui
     dates = [date.fromisoformat(auj) + timedelta(days=i) for i in range(-1, JOURS_HORAIRES)]
     par_date, noms, cars, car_seul, produits = horaires(dates, z)
-    # garde-fous de la nuit (jour vide, fortes baisses) : trains SNCF seuls, comptés avant les trains internationaux
+    # garde-fous de la nuit (jour vide, fortes baisses) : trains SNCF seuls, comptés avant ceux des autres opérateurs
     comptes = {d: len(par_date[d]) for d in sorted(par_date)}
-    # trains internationaux absents du fichier SNCF (Eurostar, Renfe) : une source en échec est laissée de côté
-    etrangers = ajouter_etrangers(dates, z, par_date, noms, produits)
+    # trains d'autres opérateurs absents du fichier SNCF (Eurostar, Renfe, ZOU !) : une source en échec est laissée de côté
+    etrangers = ajouter_etrangers(dates, z, par_date, noms, produits, toutes)
     nom = lambda u: noms.get(u, u)
     shutil.rmtree(site, ignore_errors=True); os.makedirs(site)
     shutil.copy(os.path.join(RACINE, "site", "index.html"), site)
@@ -330,7 +331,7 @@ def main():
     site = os.path.join(ETAT, "site")
     try:
         nt, ng, nj, comptes = preparer(b, auj, site, z,
-                                       {"empreinte": empreinte, "frais": bool(frais), "debut_fichier": debut})
+                                       {"empreinte": empreinte, "frais": bool(frais), "debut_fichier": debut}, essai_seul)
     except Exception as e:
         journal(f"nuit : préparation impossible : {e}"); noter(f"échec : préparation impossible ({e})"); return 1
     finally:

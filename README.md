@@ -3,9 +3,10 @@
 Données publiques préparées pour l'appli **Voie libre** : horaires prévus des trains, gares desservies et voies
 relevées dans les gares. Aucune donnée personnelle : seulement des horaires et des voies de trains.
 
-Données SNCF (horaires prévus GTFS, temps réel SIRI ET Lite), licence ODbL. Trains internationaux absents du fichier
-SNCF : horaires Eurostar (Thalys compris) et Renfe (AVE France-Espagne), publiés par les opérateurs sur
-transport.data.gouv.fr, Licence Ouverte 2.0 (date de chaque fichier notée dans `etat.json`).
+Données SNCF (horaires prévus GTFS, temps réel SIRI ET Lite), licence ODbL. Trains d'autres opérateurs absents du
+fichier SNCF : horaires Eurostar (Thalys compris), Renfe (AVE France-Espagne) et ZOU ! de Transdev Rail Sud
+Intermétropole (Marseille–Toulon–Nice), publiés par les opérateurs sur transport.data.gouv.fr, Licence Ouverte 2.0
+(date de chaque fichier notée dans `etat.json`).
 
 ## Fonctionnement
 
@@ -24,8 +25,9 @@ transport.data.gouv.fr, Licence Ouverte 2.0 (date de chaque fichier notée dans 
     page de contrôle.
   - Lancement à la main : « forcer » publie tout de suite, sans attente ni contrôle ; « essai » télécharge, prépare
     et contrôle sans rien publier.
-  - Trains internationaux (`programme/etrangers.py`) : Eurostar et Renfe sont lus chaque nuit et ajoutés aux horaires
-    SNCF. Une source injoignable, illisible ou sans train dans la période est laissée de côté (journal, `etat.json`) :
+  - Trains d'autres opérateurs (`programme/etrangers.py`) : Eurostar, Renfe et ZOU ! (Transdev) sont lus chaque nuit
+    et ajoutés aux horaires SNCF. Une source prête mais pas encore activée (`"actif": False`) n'est lue que par les
+    essais sans publier (ZOU ! : en attente de la version 1.369 de l'appli, qui cite Transdev). Une source injoignable, illisible ou sans train dans la période est laissée de côté (journal, `etat.json`) :
     elle n'empêche jamais la publication. Seuls les trains qui s'arrêtent en France sont gardés ; un numéro déjà
     présent le même jour dans le fichier SNCF n'est pas ajouté (le fichier SNCF fait foi). Leurs gares sont rattachées
     aux gares du fichier SNCF (à moins de 400 m, ou de même nom à moins de 3 km) ; les autres (Londres, Amsterdam,
@@ -35,7 +37,7 @@ transport.data.gouv.fr, Licence Ouverte 2.0 (date de chaque fichier notée dans 
     Madrid → Marseille) sont retirés, pour ne pas le doubler dans les tableaux.
   - `etat.json` note l'empreinte et la première date du fichier SNCF utilisé, si c'était une publication de secours
     (`"frais":false`), le nombre de trains SNCF par jour (seuls comptés par les garde-fous), les fortes baisses
-    (`"baisses"`) et, pour chaque source internationale, les trains ajoutés par jour, la date de son fichier ou la
+    (`"baisses"`) et, pour chaque source d'un autre opérateur, les trains ajoutés par jour, la date de son fichier ou la
     raison de son absence (`"etrangers"`).
 - `programme/releve.py` (facultatif, pas lancé pour l'instant) : relevé des voies annoncées (flux SIRI ET Lite), pour
   des statistiques de voies habituelles.
@@ -50,7 +52,7 @@ format `HH:MM`, au-delà de 24:00 pour les passages après minuit.
   (exemple : le 872737 est dans `t/2026-12-19/8727.json`).
 - `g/<code UIC>.json` : `{"v":2, "maj":date, "p":{date:[[arrivée, départ, numéro, origine, terminus, type], …]},
   "g":{code UIC: nom}}` (arrivée vide à l'origine, départ vide au terminus ; type : « TER », « Car TER »,
-  « TGV INOUI », « Intercités », « Intercités de nuit », « OUIGO », « Eurostar », « AVE »…).
+  « TGV INOUI », « Intercités », « Intercités de nuit », « OUIGO », « Eurostar », « AVE », « ZOU ! »…).
 - `gares.json` : nom de chaque gare ; `etat.json` : date de publication ; `index.html` : page de contrôle.
 
 ## Autre hébergement (facultatif)

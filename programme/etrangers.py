@@ -1,6 +1,12 @@
-"""Trains internationaux absents du fichier SNCF, ajoutés chaque nuit aux horaires publiés : Eurostar (Thalys
-compris) et Renfe (AVE France-Espagne). Horaires publiés par les opérateurs sur transport.data.gouv.fr, sous Licence
-Ouverte 2.0 (réutilisation libre en citant la source et sa date de mise à jour, notées dans etat.json).
+"""Trains d'autres opérateurs absents du fichier SNCF, ajoutés chaque nuit aux horaires publiés : Eurostar (Thalys
+compris), Renfe (AVE France-Espagne) et ZOU ! de Transdev Rail Sud Intermétropole (Marseille–Toulon–Nice, depuis juin
+2025 ; type « ZOU ! », comme dans l'appli SNCF ; le direct de ces trains vient de Train Nomade, comme pour la SNCF).
+Horaires publiés par les opérateurs sur transport.data.gouv.fr, sous Licence Ouverte 2.0 (réutilisation libre en
+citant la source et sa date de mise à jour, notées dans etat.json).
+
+- Source prête mais pas encore activée (« actif »: False) : laissée de côté par les publications, lue seulement par
+  les essais sans publier (pour la vérifier avec les vraies données avant de l'activer). ZOU ! attend la version 1.369
+  de l'appli, la première qui cite Transdev comme source de ces trains (les versions d'avant citeraient la SNCF).
 
 - Une source injoignable, illisible ou sans train dans la période est laissée de côté (journal, etat.json) : elle
   n'empêche jamais la publication des horaires SNCF. Les garde-fous de la nuit comptent les trains SNCF seuls.
@@ -15,7 +21,7 @@ Ouverte 2.0 (réutilisation libre en citant la source et sa date de mise à jour
 - Arrêt où l'on peut seulement monter : sans arrivée ; seulement descendre : sans départ ; ni l'un ni l'autre (simple
   passage) : retiré.
 
-Essai sans réseau : VLD_ETRANGERS_FICHIERS="eurostar=chemin;renfe=chemin" ; avec VLD_SANS_RESEAU=1, rien n'est
+Essai sans réseau : VLD_ETRANGERS_FICHIERS="eurostar=chemin;renfe=chemin;zou=chemin" ; avec VLD_SANS_RESEAU=1, rien n'est
 téléchargé (une source sans fichier local est alors laissée de côté)."""
 import csv, email.utils, gzip, io, json, math, os, re, time, unicodedata, urllib.request, zipfile
 from collections import defaultdict
@@ -29,6 +35,9 @@ SOURCES = [
      "url": "https://www.data.gouv.fr/api/1/datasets/r/bfd97acd-63f3-4ea4-bfe8-70e4c7fd8d13"},
     {"cle": "renfe", "nom": "Renfe", "type": "AVE", "jeu": "horaires-ave-espagne-france",
      "url": "https://www.data.gouv.fr/api/1/datasets/r/eae0fa46-087a-4018-ada9-d8add124e635"},
+    # Marseille–Nice : numéros 174xx, 9 gares ; le reste de ZOU ! (trains SNCF) est déjà dans le fichier SNCF
+    {"cle": "zou", "nom": "ZOU ! Transdev", "type": "ZOU !", "jeu": "zou", "actif": False,
+     "url": "https://www.data.gouv.fr/api/1/datasets/r/764d6d5b-d04e-4aa7-94b7-f8b2274d2964"},
 ]
 PROCHE, PAR_NOM = 400, 3000   # mètres : même gare par la position, ou par le nom
 LOCAUX = dict(x.split("=", 1) for x in os.environ.get("VLD_ETRANGERS_FICHIERS", "").split(";") if "=" in x)
@@ -269,15 +278,18 @@ def une_source(src, dates, G, S, par_date, noms, produits):
             "numeros_pris": pris, "source": "transport.data.gouv.fr", "licence": "Licence Ouverte 2.0"}
 
 
-def ajouter(dates, z, par_date, noms, produits):
-    """Ajoute aux horaires les trains des sources internationales ; renvoie {clé: détails} pour etat.json. Ne lève
-    jamais d'erreur : une source qui échoue est seulement notée (journal, etat.json)."""
+def ajouter(dates, z, par_date, noms, produits, toutes=False):
+    """Ajoute aux horaires les trains des autres opérateurs ; renvoie {clé: détails} pour etat.json. Ne lève jamais
+    d'erreur : une source qui échoue est seulement notée (journal, etat.json). toutes : avec les sources pas encore
+    activées (essai sans publier)."""
     infos = {}
     try:
         G = gares_sncf(z); S = {u: simple(g[0]) for u, g in G.items()}
     except Exception as e:
-        journal(f"nuit : trains internationaux laissés de côté (gares du fichier SNCF illisibles : {e})"); return {}
+        journal(f"nuit : trains des autres opérateurs laissés de côté (gares du fichier SNCF illisibles : {e})"); return {}
     for src in SOURCES:
+        if not src.get("actif", True) and not toutes:
+            journal(f"nuit : {src['nom']} : source prête, pas encore activée"); continue
         try:
             infos[src["cle"]] = une_source(src, dates, G, S, par_date, noms, produits)
         except Exception as e:
