@@ -152,7 +152,7 @@ class Reseau:
         tr, ur, dr = jeu_csv(JEUX['regime']); er, rr, _ = lignes_csv(tr)
         kl, kt = colonne(er, r'code_ligne', r'^ligne$', r'ligne', sauf=(r'lib',)), colonne(er, r'rg_troncon', r'troncon')
         kd, kf = colonne(er, r'^pkd', r'pk_?deb', r'pk_d'), colonne(er, r'^pkf', r'pk_?fin', r'pk_f')
-        kr = colonne(er, r'regime', r'^libelle', sauf=(r'ligne',))
+        kr = colonne(er, r'exploit', r'regime', r'^libelle', sauf=(r'ligne',))   # colonne « exploitati » (régime d'exploitation)
         self.info['regime'] = {'source': ur, 'lignes': len(rr), 'colonnes': er, 'exemples': [x[:8] for x in rr[:3]], 'sep': dr,
                                'valeurs': Counter(x[kr] for x in rr if kr is not None and kr < len(x)).most_common(12)}
         if None in (kl, kd, kf, kr): raise RuntimeError(f'régime : colonnes non reconnues {er}')
