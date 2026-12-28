@@ -137,7 +137,7 @@ VU_ESSAI = ('Pins-Justaret', 'Venerque', 'Auterive', 'Cintegabelle', 'Saverdun',
 
 class Reseau:
     def __init__(self, G):
-        self.info = {}; self.notes = []; self.lib = {}; self.L = defaultdict(list); self.reg = defaultdict(list); self.par_ligne = defaultdict(dict)
+        self.info = {}; self.notes = []; self.lib = {}; self.contact = {}; self.L = defaultdict(list); self.reg = defaultdict(list); self.par_ligne = defaultdict(dict)
         if ESSAI: self.G = G; return
         tg, ug, dg = jeu_csv(JEUX['gares']); eg, rg, _ = lignes_csv(tg)
         cu, cl, ct, cp, cn = colonne(eg, r'code_uic', r'uic'), colonne(eg, r'code_ligne', r'^ligne'), colonne(eg, r'rg_troncon', r'troncon'), \
@@ -219,8 +219,13 @@ class Reseau:
                     r1, r2 = self._regime(la, pa, pj1), self._regime(lb, pj2, pb)
                     if r1 and r2:
                         d = abs(pa - pj1) + abs(pj2 - pb)
-                        if best is None or d < best[0]: best = (d, 'VU' if 'VU' in (r1, r2) else 'DV', f'lignes {la[0]} et {lb[0]} par {j}')
+                        if best is None or d < best[0]: best = (d, 'VU' if 'VU' in (r1, r2) else 'DV', f'lignes {la[0]} et {lb[0]} par {j}', {u1: r1, u2: r2})
+        if best: self.contact[k] = best[3]
         cache[k] = (best[1], best[2]) if best else (None, 'pas de ligne commune'); return cache[k]
+    def au_contact(self, u1, u2, u):
+        """Régime du tronçon u1–u2 du côté de la gare u (différent du régime du tronçon entier par une bifurcation)."""
+        r = self.troncon(u1, u2)[0]; k = (u1, u2) if u1 < u2 else (u2, u1)
+        return self.contact.get(k, {}).get(u, r)
 
 # ---------- croisements ----------
 def croisements(T, R):
@@ -243,8 +248,8 @@ def croisements(T, R):
                     bp = rb[ib - 1][0] if ib > 0 else None; bn = rb[ib + 1][0] if ib + 1 < len(rb) else None
                     if (bp in avant) or (bn in apres) or not ((bn in avant) or (bp in apres)):
                         continue   # même sens, ou train d'une autre ligne
-                    c1 = ia > 0 and bn in avant and R.troncon(ra[ia - 1][0], u)[0] == 'VU'
-                    c2 = ia + 1 < len(ra) and bp in apres and R.troncon(u, ra[ia + 1][0])[0] == 'VU'
+                    c1 = ia > 0 and bn in avant and R.au_contact(ra[ia - 1][0], u, u) == 'VU'
+                    c2 = ia + 1 < len(ra) and bp in apres and R.au_contact(u, ra[ia + 1][0], u) == 'VU'
                     for v in ((ra[ia - 1][0], u) if ia > 0 and bn in avant else None, (u, ra[ia + 1][0]) if ia + 1 < len(ra) and bp in apres else None):
                         if v and R.troncon(*v)[0] is None: inconnus[(v, R.troncon(*v)[1])] += 1
                     if c1 or c2:
@@ -269,8 +274,8 @@ def croisements(T, R):
                 if s1[2] < rb[j2 + 1][1] and d2 < s2[1]:
                     anomalies.append({'A': A, 'B': B, 'de': s1[0], 'a': s2[0], 'ha': (s1[2], s2[1]), 'hb': (d2, rb[j2 + 1][1])})
         for i, (u, a, d) in enumerate(ra):
-            if d - a >= 3 and (A, i) not in vus and 0 < i < len(ra) - 1:
-                if 'VU' in (R.troncon(ra[i - 1][0], u)[0], R.troncon(u, ra[i + 1][0])[0]): longs.append((A, u, a, d))
+            if 3 <= d - a <= 30 and (A, i) not in vus and 0 < i < len(ra) - 1:
+                if 'VU' in (R.au_contact(ra[i - 1][0], u, u), R.au_contact(u, ra[i + 1][0], u)): longs.append((A, u, a, d))
     return X, ecartees, inconnus, anomalies, longs
 
 def axe(t, G):
