@@ -1,6 +1,6 @@
 # Croisements en voie unique (mesure)
 
-Mesuré le 2026-12-28 15:42 UTC. Horaires publiés : branche pages, 827fdb0 2026-12-28 00:57:49 +0000 ; jours 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30, 2026-12-31, 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04.
+Mesuré le 2026-12-28 15:44 UTC. Horaires publiés : branche pages, 827fdb0 2026-12-28 00:57:49 +0000 ; jours 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30, 2026-12-31, 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04.
 
 ## Fichiers de SNCF Réseau
 
@@ -74,6 +74,28 @@ Croisements du 2026-12-29 selon le régime du tronçon en voie unique (France en
 - lignes 405000 et 415000 par 87447649 : 1
 - lignes 741000 et 718000 par 87615245 : 1
 - Voie banalisée / Voie unique à signalisation simplifiée : 1
+
+Lignes aux croisements les plus nombreux en « Voie banalisée » (2026-12-29) :
+- 897000 Ligne d'Aix-les-Bains-Le Revard à Annemasse : 188
+- 892000 Ligne de Longeray-Léaz au Bouveret : 103
+- 905000 Ligne de Lyon-Perrache P1 à Marseille-St-Charles (via Grenoble) : 101
+- 718000 Ligne de Brive-la-Gaillarde à Toulouse-Matabiau via Capdenac : 88
+- 519000 Ligne de Nantes-Orléans à Châteaubriant : 64
+- 132000 Ligne de Lutterbach à Rond point Stricker : 57
+- 115306 Raccordement de Mulhouse-Dornach à Mulhouse-Nord : 57
+- 648000 Ligne de St-Agne à Auch : 57
+- 534000 Ligne de Nantes-État à La Roche-sur-Yon par Ste-Pazanne : 48
+- 899000 Ligne de St-Pierre-d'Albigny à Bourg-St-Maurice : 34
+- 584000 Ligne de Ravezies à Pointe-de-Grave : 32
+- 854000 Ligne de Belfort à Delle : 30
+- 350000 Ligne de Malaunay-Le Houlme à Dieppe : 27
+- 516000 Ligne de St-Nazaire au Croisic : 26
+- 927000 Ligne de Sorgues-Châteauneuf-du-Pape à Carpentras : 26
+- 903000 Ligne de St-André-le-Gaz à Chambéry : 25
+- 232000 Ligne d'Ormoy-Villers à Boves : 25
+- 074000 Ligne d'Épernay à Reims : 22
+- 067000 Ligne de Lunéville à St-Dié : 21
+- 415000 Ligne de Lison à Lamballe : 21
 
 ## Toulouse – Foix – Latour-de-Carol · 2026-12-29
 
@@ -600,4 +622,4 @@ Croisements du 2026-12-29 selon le régime du tronçon en voie unique (France en
   - arrêt de 3 min à Bayonne (07:16–07:19) en voie unique, sans croisement trouvé
   - arrêt de 3 min à Orthez (08:05–08:08) en voie unique, sans croisement trouvé
 
-Durée : 10 s.
+Durée : 16 s.
