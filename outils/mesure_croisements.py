@@ -252,7 +252,8 @@ def croisements(T, R):
                         att = A if aa < ab else B if ab < aa else None
                         how = R.troncon(ra[ia - 1][0], u)[1] if c1 else R.troncon(u, ra[ia + 1][0])[1]
                         X.append({'gare': u, 'A': A, 'B': B, 'a': ra[ia][1:], 'b': rb[ib][1:], 'attend': att,
-                                  'lab': how.split(' : ', 1)[1] if ' : ' in how else how}); vus.add((A, ia))
+                                  'lab': how.split(' : ', 1)[1] if ' : ' in how else how,
+                                  'ligne': (re.findall(r'lignes? (\w+)', how) or [''])[0]}); vus.add((A, ia))
                     else:
                         ecartees[A] += 1
     # deux trains de sens opposé sur un même tronçon en voie unique en même temps
@@ -311,7 +312,9 @@ def main():
                     if ESSAI or u in R.L: gares_trouvees.add(u)
         resume.append((j, sum(1 for t in T.values() if not t['car']), len(X) // 2, sum(ec.values()) // 2, len(inc), len(an) // 2, len(lg)))
         if j in JOURS_DETAIL: details[j] = (T, G, X, an, lg, inc)
-        if j == JOURS_DETAIL[0]: par_regime = Counter(c['lab'] for c in X)
+        if j == JOURS_DETAIL[0]:
+            par_regime = Counter(c['lab'] for c in X)
+            banal = Counter(c['ligne'] for c in X if 'banalis' in c['lab'])
     out += ['', '## France entière, par jour', '',
             '| Jour | Trains | Croisements en voie unique | Rencontres écartées (double voie…) | Tronçons au régime inconnu | Sens opposés sur un même tronçon VU | Arrêts ≥ 3 min en VU sans croisement |',
             '|---|---|---|---|---|---|---|']
@@ -319,6 +322,8 @@ def main():
     out += ['', f'Gares des horaires publiés reliées à une ligne de la liste des gares : {len(gares_trouvees)} sur {len(gares_pub)}.',
             '', f'Croisements du {JOURS_DETAIL[0]} selon le régime du tronçon en voie unique (France entière, chaque croisement compté pour ses deux trains) :']
     for v, n in par_regime.most_common(): out.append(f'- {v or "repéré par une bifurcation"} : {n}')
+    out += ['', f'Lignes aux croisements les plus nombreux en « Voie banalisée » ({JOURS_DETAIL[0]}) :']
+    for l, n in banal.most_common(20): out.append(f'- {l} {getattr(R, "noms_lignes", {}).get(l, "")} : {n}')
     for j, (T, G, X, an, lg, inc) in details.items():
         nom = lambda u: G.get(u, u)
         par = defaultdict(list)
