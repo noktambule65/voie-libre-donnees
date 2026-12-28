@@ -1,6 +1,6 @@
 # Croisements en voie unique (mesure)
 
-Mesuré le 2026-12-28 15:44 UTC. Horaires publiés : branche pages, 827fdb0 2026-12-28 00:57:49 +0000 ; jours 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30, 2026-12-31, 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04.
+Mesuré le 2026-12-28 15:46 UTC. Horaires publiés : branche pages, 827fdb0 2026-12-28 00:57:49 +0000 ; jours 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30, 2026-12-31, 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04.
 
 ## Fichiers de SNCF Réseau
 
@@ -29,49 +29,46 @@ Mesuré le 2026-12-28 15:44 UTC. Horaires publiés : branche pages, 827fdb0 2026
 
 | Jour | Trains | Croisements en voie unique | Rencontres écartées (double voie…) | Tronçons au régime inconnu | Sens opposés sur un même tronçon VU | Arrêts ≥ 3 min en VU sans croisement |
 |---|---|---|---|---|---|---|
-| 2026-12-27 | 4964 | 574 | 1874 | 368 | 82 | 617 |
-| 2026-12-28 | 8728 | 1284 | 3351 | 509 | 218 | 721 |
-| 2026-12-29 | 8709 | 1272 | 3348 | 509 | 204 | 717 |
-| 2026-12-30 | 8711 | 1269 | 3347 | 509 | 204 | 716 |
-| 2026-12-31 | 8627 | 1278 | 3322 | 500 | 205 | 714 |
-| 2027-01-01 | 5092 | 569 | 1890 | 364 | 100 | 657 |
-| 2027-01-02 | 5796 | 749 | 2177 | 418 | 139 | 772 |
-| 2027-01-03 | 5193 | 596 | 2009 | 391 | 99 | 661 |
-| 2027-01-04 | 9657 | 1426 | 3897 | 521 | 294 | 698 |
+| 2026-12-27 | 4964 | 571 | 1877 | 368 | 82 | 581 |
+| 2026-12-28 | 8728 | 1265 | 3370 | 509 | 218 | 686 |
+| 2026-12-29 | 8709 | 1253 | 3367 | 509 | 204 | 682 |
+| 2026-12-30 | 8711 | 1250 | 3366 | 509 | 204 | 681 |
+| 2026-12-31 | 8627 | 1261 | 3339 | 500 | 205 | 686 |
+| 2027-01-01 | 5092 | 562 | 1897 | 364 | 100 | 620 |
+| 2027-01-02 | 5796 | 741 | 2185 | 418 | 139 | 716 |
+| 2027-01-03 | 5193 | 590 | 2015 | 391 | 99 | 618 |
+| 2027-01-04 | 9657 | 1406 | 3917 | 521 | 294 | 665 |
 
 Gares des horaires publiés reliées à une ligne de la liste des gares : 2358 sur 2549.
 
 Croisements du 2026-12-29 selon le régime du tronçon en voie unique (France entière, chaque croisement compté pour ses deux trains) :
 - Voie banalisée : 1059
-- Voie unique : 843
+- Voie unique : 847
 - Double voie / Voie banalisée : 170
 - Double voie / Voie unique : 154
 - Voie unique à signalisation simplifiée : 75
 - Voie banalisée / Voie unique : 40
-- lignes 650000 et 648000 par 87611020 : 22
 - Régime en navette : 20
 - lignes 119000 et 119000 par 87182394 : 19
 - Voie unique / Voie unique à signalisation simplifiée : 16
 - lignes 514300 et 519000 par 87481085 : 16
 - lignes 892000 et 890000 par 87745109 : 13
-- lignes 431000 et 420000 par 87391516 : 12
 - Voie unique à trafic restreint (consigne de ligne) : 12
 - lignes 525000 et 525000 par 87487009 : 11
-- lignes 250000 et 250306 par 87345538 : 10
 - lignes 159000 et 159000 par 87213207 : 10
 - lignes 250306 et 250000 par 87345538 : 8
 - lignes 523000 et 523000 par 87485581 : 8
+- lignes 250000 et 250306 par 87345538 : 6
+- lignes 431000 et 420000 par 87391516 : 4
 - lignes 790000 et 787000 par 87734053 : 4
-- lignes 325000 et 316000 par 87316422 : 4
-- lignes 579000 et 500000 par 87491076 : 3
-- lignes 905000 et 912000 par 87763250 : 2
-- lignes 590000 et 713000 par 87592030 : 2
 - Régime en navette / Voie banalisée : 2
+- lignes 325000 et 316000 par 87316422 : 2
 - Double voie / Voie banalisée / Voie unique à signalisation simplifiée : 2
 - lignes 878000 et 878000 par 87743534 : 2
 - lignes 316000 et 325000 par 87316422 : 1
 - lignes 311000 et 232000 par 87313049 : 1
 - lignes 405000 et 415000 par 87447649 : 1
+- lignes 579000 et 500000 par 87491076 : 1
 - lignes 741000 et 718000 par 87615245 : 1
 - Voie banalisée / Voie unique à signalisation simplifiée : 1
 
@@ -224,7 +221,6 @@ Lignes aux croisements les plus nombreux en « Voie banalisée » (2026-12-29) :
   - arrêt de 4 min à Foix (19:30–19:34) en voie unique, sans croisement trouvé
   - arrêt de 3 min à Pamiers (19:46–19:49) en voie unique, sans croisement trouvé
   - arrêt de 6 min à Auterive (20:14–20:20) en voie unique, sans croisement trouvé
-  - arrêt de 103 min à Toulouse Matabiau (20:40–22:23) en voie unique, sans croisement trouvé
 - **871459** (TER) Toulouse Matabiau 17:46 → Ax-les-Thermes 19:39
   - croisement à Portet Saint-Simon 17:59–18:00 avec le 871458 (Ax-les-Thermes → Toulouse Matabiau, en gare 18:00–18:01) : le 871459 arrive le premier et attend
   - croisement à Auterive 18:16–18:18 avec le 871412 (Foix → Toulouse Matabiau, en gare 18:15–18:17) : le 871412 arrive le premier et attend
@@ -263,7 +259,6 @@ Lignes aux croisements les plus nombreux en « Voie banalisée » (2026-12-29) :
 - **871419** (TER) Toulouse Matabiau 20:47 → Foix 21:59
   - croisement à Portet Saint-Simon 20:59–21:00 avec le 871478 (Latour-de-Carol - Enveitg → Toulouse Matabiau, en gare 21:00–21:01) : le 871419 arrive le premier et attend
 - **3971** (Intercités de nuit) Paris Austerlitz 22:14 → Latour-de-Carol - Enveitg 10:10
-  - arrêt de 32 min à Toulouse Matabiau (06:41–07:13) en voie unique, sans croisement trouvé
   - arrêt de 3 min à Tarascon-sur-Ariège (08:44–08:47) en voie unique, sans croisement trouvé
 
 ## Montréjeau – Luchon · 2026-12-29
@@ -545,7 +540,6 @@ Lignes aux croisements les plus nombreux en « Voie banalisée » (2026-12-29) :
   - croisement à Andorre l'Hospitalet 18:11–18:16 avec le 871477 (Toulouse Matabiau → Latour-de-Carol - Enveitg, en gare 18:14–18:15) : le 3970 arrive le premier et attend
   - croisement à Tarascon-sur-Ariège 19:14–19:17 avec le 871489 (Toulouse Matabiau → Latour-de-Carol - Enveitg, en gare 19:15–19:16) : le 3970 arrive le premier et attend
   - arrêt de 6 min à Auterive (20:14–20:20) en voie unique, sans croisement trouvé
-  - arrêt de 103 min à Toulouse Matabiau (20:40–22:23) en voie unique, sans croisement trouvé
 - **871489** (TER) Toulouse Matabiau 17:46 → Latour-de-Carol - Enveitg 20:30
   - croisement à Portet Saint-Simon 17:59–18:00 avec le 871484 (Latour-de-Carol - Enveitg → Toulouse Matabiau, en gare 18:00–18:01) : le 871489 arrive le premier et attend
   - croisement à Saverdun 18:29–18:32 avec le 871462 (Ax-les-Thermes → Toulouse Matabiau, en gare 18:30–18:31) : le 871489 arrive le premier et attend
@@ -564,7 +558,6 @@ Lignes aux croisements les plus nombreux en « Voie banalisée » (2026-12-29) :
   - croisement à Auterive 20:18–20:19 avec le 3970 (Latour-de-Carol - Enveitg → Paris Austerlitz, en gare 20:14–20:20) : le 3970 arrive le premier et attend
   - croisement à Saverdun 20:30–20:33 avec le 871468 (Ax-les-Thermes → Toulouse Matabiau, en gare 20:31–20:32) : le 871465 arrive le premier et attend
 - **3971** (Intercités de nuit) Paris Austerlitz 22:14 → Latour-de-Carol - Enveitg 10:10
-  - arrêt de 32 min à Toulouse Matabiau (06:41–07:13) en voie unique, sans croisement trouvé
   - arrêt de 3 min à Auterive (07:40–07:43) en voie unique, sans croisement trouvé
   - arrêt de 3 min à Foix (08:25–08:28) en voie unique, sans croisement trouvé
   - arrêt de 3 min à Tarascon-sur-Ariège (08:44–08:47) en voie unique, sans croisement trouvé
@@ -622,4 +615,4 @@ Lignes aux croisements les plus nombreux en « Voie banalisée » (2026-12-29) :
   - arrêt de 3 min à Bayonne (07:16–07:19) en voie unique, sans croisement trouvé
   - arrêt de 3 min à Orthez (08:05–08:08) en voie unique, sans croisement trouvé
 
-Durée : 16 s.
+Durée : 11 s.
