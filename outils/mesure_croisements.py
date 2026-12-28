@@ -19,6 +19,7 @@ import csv, io, json, os, re, subprocess, sys, time, unicodedata, urllib.request
 from collections import Counter, defaultdict
 
 ESSAI = '--essai' in sys.argv
+csv.field_size_limit(2**31 - 1)   # colonnes de géométrie (tracé des portions) très longues
 UA = {'User-Agent': 'voie-libre-donnees mesure (contact voielibreadc@gmail.com)'}
 JEUX = {'gares': 'liste-des-gares', 'regime': 'regime-dexploitation-des-lignes'}
 SORTIE = 'mesures/croisements.md'
