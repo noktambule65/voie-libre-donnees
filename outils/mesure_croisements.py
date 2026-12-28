@@ -24,7 +24,7 @@ UA = {'User-Agent': 'voie-libre-donnees mesure (contact voielibreadc@gmail.com)'
 JEUX = {'gares': 'liste-des-gares', 'regime': 'regime-dexploitation-des-lignes'}
 SORTIE = 'mesures/croisements.md'
 # lignes détaillées dans le compte rendu (gares repérées par leur nom dans les horaires publiés)
-AXES = [('Toulouse – Foix – Latour-de-Carol', ('Foix', 'Pamiers', 'Ax-les-Thermes', 'Latour-de-Carol - Enveitg')),
+AXES = [('Toulouse – Foix – Latour-de-Carol', ('Foix', 'Pamiers', 'Ax-les-Thermes', 'Tarascon-sur-Ariège')),
         ('Montréjeau – Luchon', ('Luchon',)),
         ('Toulouse – Tarbes – Pau (contrôle : double voie jusqu’à Puyoô)', ('Tarbes', 'Lourdes', 'Pau'))]
 JOURS_DETAIL = ['2026-12-29', '2027-01-02']
@@ -127,7 +127,8 @@ def pk(v):
 def classe(v):
     s = norm(v)
     if s in ('dv',) or 'double' in s: return 'DV'
-    return 'VU' if s else None   # d'après SNCF Réseau, toutes les autres valeurs concernent la voie unique
+    if not s or s == 'autre': return None     # « _Autre » : on ne sait pas
+    return 'VU'   # d'après SNCF Réseau, toutes les autres valeurs concernent la voie unique
 
 # ---------- régime simulé (essai local seulement) ----------
 VU_ESSAI = ('Pins-Justaret', 'Venerque', 'Auterive', 'Cintegabelle', 'Saverdun', 'Vernet d', 'Pamiers', 'Varilhes',
@@ -136,19 +137,22 @@ VU_ESSAI = ('Pins-Justaret', 'Venerque', 'Auterive', 'Cintegabelle', 'Saverdun',
 
 class Reseau:
     def __init__(self, G):
-        self.info = {}; self.notes = []; self.L = defaultdict(list); self.reg = defaultdict(list); self.par_ligne = defaultdict(dict)
+        self.info = {}; self.notes = []; self.lib = {}; self.L = defaultdict(list); self.reg = defaultdict(list); self.par_ligne = defaultdict(dict)
         if ESSAI: self.G = G; return
         tg, ug, dg = jeu_csv(JEUX['gares']); eg, rg, _ = lignes_csv(tg)
         cu, cl, ct, cp, cn = colonne(eg, r'code_uic', r'uic'), colonne(eg, r'code_ligne', r'^ligne'), colonne(eg, r'rg_troncon', r'troncon'), \
                              colonne(eg, r'^pk$', r'^pk'), colonne(eg, r'libelle', r'nom')
         self.info['gares'] = {'source': ug, 'lignes': len(rg), 'colonnes': eg, 'exemples': rg[:3], 'sep': dg}
         if None in (cu, cl, cp): raise RuntimeError(f'liste des gares : colonnes non reconnues {eg}')
+        cx, cy = colonne(eg, r'^x_l93'), colonne(eg, r'^y_l93'); self.xy = {}
         for x in rg:
             if len(x) <= max(cu, cl, cp): continue
             u = re.sub(r'\D', '', x[cu]); p = pk(x[cp])
             if not u or p is None: continue
             u = u[:8]; li = (x[cl].strip(), (x[ct].strip() if ct is not None and ct < len(x) else ''))
             self.L[u].append((li, p)); self.par_ligne[li][u] = p
+            try: self.xy.setdefault(u, (float(x[cx].replace(',', '.')), float(x[cy].replace(',', '.'))))
+            except Exception: pass
         tr, ur, dr = jeu_csv(JEUX['regime']); er, rr, _ = lignes_csv(tr)
         kl, kt = colonne(er, r'code_ligne', r'^ligne$', r'ligne', sauf=(r'lib',)), colonne(er, r'rg_troncon', r'troncon')
         kd, kf = colonne(er, r'^pkd', r'pk_?deb', r'pk_d'), colonne(er, r'^pkf', r'pk_?fin', r'pk_f')
@@ -156,20 +160,38 @@ class Reseau:
         self.info['regime'] = {'source': ur, 'lignes': len(rr), 'colonnes': er, 'exemples': [x[:8] for x in rr[:3]], 'sep': dr,
                                'valeurs': Counter(x[kr] for x in rr if kr is not None and kr < len(x)).most_common(12)}
         if None in (kl, kd, kf, kr): raise RuntimeError(f'régime : colonnes non reconnues {er}')
+        kxd, kyd, kxf, kyf, kn = colonne(er, r'^x_d_l93'), colonne(er, r'^y_d_l93'), colonne(er, r'^x_f_l93'), colonne(er, r'^y_f_l93'), colonne(er, r'lib_ligne')
+        bouts = defaultdict(list); self.noms_lignes = {}; self.ex_reg = defaultdict(list)
         for x in rr:
             if len(x) <= max(kl, kd, kf, kr): continue
             a, b, c = pk(x[kd]), pk(x[kf]), classe(x[kr])
-            if a is None or b is None or not c: continue
             li = (x[kl].strip(), (x[kt].strip() if kt is not None and kt < len(x) else ''))
+            if kn is not None: self.noms_lignes[li[0]] = x[kn]
+            if kn is not None and len(self.ex_reg[x[kr]]) < 6 and x[kn] not in self.ex_reg[x[kr]]: self.ex_reg[x[kr]].append(x[kn])
+            if a is None or b is None: continue
+            try:
+                bouts[li] += [(a, float(x[kxd].replace(',', '.')), float(x[kyd].replace(',', '.'))), (b, float(x[kxf].replace(',', '.')), float(x[kyf].replace(',', '.')))]
+            except Exception: pass
+            if not c: continue
             self.reg[li].append((min(a, b), max(a, b), c, x[kr]))
+        # gare de bifurcation : rattachée aussi à une ligne qui commence ou finit à moins de 1,2 km d'elle
+        self.ajouts = 0
+        for li, B in bouts.items():
+            if not B: continue
+            for (p0, X0, Y0) in (min(B), max(B)):
+                for u, (X, Y) in self.xy.items():
+                    if abs(X - X0) < 1200 and abs(Y - Y0) < 1200 and ((X - X0) ** 2 + (Y - Y0) ** 2) ** .5 <= 1200 \
+                       and all(l != li for l, _ in self.L[u]):
+                        self.L[u].append((li, p0)); self.par_ligne[li][u] = p0; self.ajouts += 1
         # le régime ne donne pas toujours le rang du tronçon : repli sur le code de ligne seul
         self.reg_l = defaultdict(list)
         for (l, t), v in self.reg.items(): self.reg_l[l] += v
     def _regime(self, li, a, b):
         a, b = min(a, b), max(a, b); P = self.reg.get(li) or self.reg_l.get(li[0]) or []
-        Z = [c for d, f, c, _ in P if d < b and f > a] or [c for d, f, c, _ in P if d <= a <= f or d <= b <= f]
+        Z = [(c, l) for d, f, c, l in P if d < b and f > a] or [(c, l) for d, f, c, l in P if d <= a <= f or d <= b <= f]
         if not Z: return None
-        return 'VU' if 'VU' in Z else 'DV'
+        self.lib[(li, a, b)] = sorted({l for _, l in Z})
+        return 'VU' if any(c == 'VU' for c, _ in Z) else 'DV'
     def troncon(self, u1, u2, cache={}):
         """Régime entre deux gares qui se suivent : 'VU', 'DV', ou None (inconnu), avec le chemin employé."""
         k = (u1, u2) if u1 < u2 else (u2, u1)
@@ -186,7 +208,7 @@ class Reseau:
             for lb, pb in B:
                 if la == lb or la[0] == lb[0]:
                     r = self._regime(la, pa, pb)
-                    if r and (best is None or abs(pa - pb) < best[0]): best = (abs(pa - pb), r, f'ligne {la[0]} PK {pa:.1f}–{pb:.1f}')
+                    if r and (best is None or abs(pa - pb) < best[0]): best = (abs(pa - pb), r, f'ligne {la[0]} PK {pa:.1f}–{pb:.1f} : ' + ' / '.join(self.lib.get((la if la in self.reg else la, min(pa, pb), max(pa, pb)), [])))
         if best: cache[k] = (best[1], best[2]); return cache[k]
         # pas de ligne commune : passage par une gare de bifurcation présente sur les deux lignes
         for la, pa in A:
@@ -228,7 +250,9 @@ def croisements(T, R):
                     if c1 or c2:
                         aa, ab = ra[ia][1], rb[ib][1]
                         att = A if aa < ab else B if ab < aa else None
-                        X.append({'gare': u, 'A': A, 'B': B, 'a': ra[ia][1:], 'b': rb[ib][1:], 'attend': att}); vus.add((A, ia))
+                        how = R.troncon(ra[ia - 1][0], u)[1] if c1 else R.troncon(u, ra[ia + 1][0])[1]
+                        X.append({'gare': u, 'A': A, 'B': B, 'a': ra[ia][1:], 'b': rb[ib][1:], 'attend': att,
+                                  'lab': how.split(' : ', 1)[1] if ' : ' in how else how}); vus.add((A, ia))
                     else:
                         ecartees[A] += 1
     # deux trains de sens opposé sur un même tronçon en voie unique en même temps
@@ -270,7 +294,10 @@ def main():
             out.append(f'- **{nom}** : {i["lignes"]} lignes, séparateur « {i["sep"]} », source {i["source"]}')
             out.append(f'  - colonnes : {", ".join(i["colonnes"])}')
             for x in i['exemples']: out.append(f'  - exemple : {" | ".join(x[:10])}')
-            if 'valeurs' in i: out.append('  - valeurs du régime : ' + ', '.join(f'{v} ({n})' for v, n in i['valeurs']))
+            if 'valeurs' in i:
+                out.append('  - valeurs du régime : ' + ', '.join(f'{v} ({n})' for v, n in i['valeurs']))
+                for v, _ in i['valeurs']: out.append(f'    - {v} : par exemple {" ; ".join(R.ex_reg.get(v, [])[:5])}')
+        out.append(f'- Gares rattachées en plus à une ligne qui commence ou finit à moins de 1,2 km (bifurcations) : {R.ajouts}')
     resume, details = [], {}
     gares_pub = set(); gares_trouvees = set()
     for j in jours:
@@ -284,11 +311,14 @@ def main():
                     if ESSAI or u in R.L: gares_trouvees.add(u)
         resume.append((j, sum(1 for t in T.values() if not t['car']), len(X) // 2, sum(ec.values()) // 2, len(inc), len(an) // 2, len(lg)))
         if j in JOURS_DETAIL: details[j] = (T, G, X, an, lg, inc)
+        if j == JOURS_DETAIL[0]: par_regime = Counter(c['lab'] for c in X)
     out += ['', '## France entière, par jour', '',
             '| Jour | Trains | Croisements en voie unique | Rencontres écartées (double voie…) | Tronçons au régime inconnu | Sens opposés sur un même tronçon VU | Arrêts ≥ 3 min en VU sans croisement |',
             '|---|---|---|---|---|---|---|']
     for r in resume: out.append('| ' + ' | '.join(str(x) for x in r) + ' |')
-    out += ['', f'Gares des horaires publiés reliées à une ligne de la liste des gares : {len(gares_trouvees)} sur {len(gares_pub)}.']
+    out += ['', f'Gares des horaires publiés reliées à une ligne de la liste des gares : {len(gares_trouvees)} sur {len(gares_pub)}.',
+            '', f'Croisements du {JOURS_DETAIL[0]} selon le régime du tronçon en voie unique (France entière, chaque croisement compté pour ses deux trains) :']
+    for v, n in par_regime.most_common(): out.append(f'- {v or "repéré par une bifurcation"} : {n}')
     for j, (T, G, X, an, lg, inc) in details.items():
         nom = lambda u: G.get(u, u)
         par = defaultdict(list)
